@@ -15,6 +15,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:70
 summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[open] summary{margin-bottom:9px}.step{border-left:3px solid var(--blue);padding:7px 10px;margin:10px 0;background:var(--soft);border-radius:0 7px 7px 0;overflow-wrap:anywhere}.step p{margin:2px 0}.equation{display:block;max-width:100%;overflow-x:auto;padding:3px 0}.equation mjx-container[display=true]{margin:5px 0!important;text-align:left!important}.formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.formula-grid div{background:var(--soft);padding:6px 9px;border-radius:7px}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}
 @media(max-width:735px){.layout{grid-template-columns:minmax(0,1fr)}.panel{padding:13px}}@media(max-width:390px){main{padding:10px}.panel{padding:11px}.formula-grid{grid-template-columns:minmax(0,1fr)}.modes button{width:100%}}
 .relation-count{font-weight:750;white-space:nowrap;color:var(--blue)}
+.derivation-step{font-size:.89rem}.step .derivation-step{margin-top:8px}#solution{margin-top:9px}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
@@ -38,7 +39,10 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 <h2 id="task-title">Zadání</h2>
 <div id="problem"></div><p id="problem-note" class="muted small" role="status"></p><div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat zadané odpovědi</button></div><p id="feedback" aria-live="polite"></p></details></div>
 </section>
-<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
+<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary>
+<div class="actions" role="group" aria-label="Způsob řešení"><button id="solution-sequential" type="button" aria-pressed="true">Po veličinách</button><button id="solution-general" type="button" aria-pressed="false">Odvození jednoho vzorce</button></div>
+<label class="auto-option"><input id="solution-detail" type="checkbox" checked> Ukázat úpravy po krocích</label>
+<div id="solution"></div></details></section>
 <section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><p id="formula-info" class="muted small"></p><div id="formula-list" class="formula-grid"></div></section>
 </div></div>
 </main><script>const Circles=(()=>{
@@ -271,7 +275,7 @@ function fitInputs(){
   else{s.scenario=C.scenes[s.i];s.inputs=Object.fromEntries(s.known.map(k=>[k,{value:'',u:unit(k)}]));}
 }
 function readNumber(x){
-  const s=x.trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+  const s=x.trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g,seq=>'^'+[...seq].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)).map(i=>i<10?i:i===10?'-':'+').join('')).replace(/[×·*]\s*10\s*\^?/,'e').replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
   return /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)?Number(s):NaN;
 }
 function list(xs){return xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' a '+xs.at(-1);}
@@ -327,7 +331,7 @@ function rhs(f,values=null){
   const product=den?raw`\frac{${num||'1'}}{${den}}`:num;
   return (c?(product?c+raw`\cdot `:c):'')+(product||(c?'':'1'));
 }
-const countCache=new Map();
+const countCache=new Map(), relationPlanCache=new Map();
 // Physical relations become linear equations in logs of the positive inputs.
 // Remove given columns and find the smallest set that isolates each unknown.
 function relationCounts(m,given,wants){
@@ -336,14 +340,14 @@ function relationCounts(m,given,wants){
   if(countCache.has(cacheKey))return countCache.get(cacheKey);
   const unknown=Object.keys(C.model[m]).filter(k=>!given.includes(k));
   const size=unknown.length;
-  const coefs=modeRows[m].map(([output,inputs])=>{
+  const coefs=modeRows[m].map(([output,inputs],index)=>{
     const row=new Float64Array(size);
     for(const [k,v] of [[output,1],...inputs.map(([k,p])=>[k,-p])]){
       const i=unknown.indexOf(k);if(i!==-1)row[i]+=v;
     }
-    return row;
-  }).filter(row=>row.some(v=>v!==0));
-  const eps=1e-8, best={};
+    return {row,index};
+  }).filter(({row})=>row.some(v=>v!==0));
+  const eps=1e-8, best={}, plans={};
   let left=wants.length;
   const has=(basis,i)=>{
     const x=new Float64Array(size);x[i]=1;
@@ -362,19 +366,19 @@ function relationCounts(m,given,wants){
     const d=row[pivot];for(let k=pivot;k<size;k++)row[k]/=d;
     return [...basis,{pivot,row}];
   }
-  function visit(start,remaining,basis,n){
+  function visit(start,remaining,basis,n,route=[]){
     if(!left)return;
     if(!remaining){
-      for(const k of wants)if(!(k in best)&&has(basis,unknown.indexOf(k))){best[k]=n;left--;}
+      for(const k of wants)if(!(k in best)&&has(basis,unknown.indexOf(k))){best[k]=n;plans[k]=route;left--;}
       return;
     }
     for(let i=start;left&&i<=coefs.length-remaining;i++){
-      const b=extend(coefs[i],basis);
-      if(b)visit(i+1,remaining-1,b,n);
+      const b=extend(coefs[i].row,basis);
+      if(b)visit(i+1,remaining-1,b,n,[...route,coefs[i].index]);
     }
   }
   for(let n=1;left&&n<=Math.min(size,coefs.length);n++)visit(0,n,[],n);
-  countCache.set(cacheKey,best);
+  countCache.set(cacheKey,best);relationPlanCache.set(cacheKey,plans);
   return best;
 }
 function directCandidates(m,known){
@@ -409,23 +413,229 @@ function exactLine(k,value){
   const top=(num===1&&p>0?'':String(num))+(p>0?pi:'');
   const bottom=(den===1?'':String(den))+(p<0?pi:'');
   const exact=bottom?raw`\frac{${top}}{${bottom}}`:top;
-  return eq(raw`${sym(k)}=${exact}\;${U(unit(k))}\approx${tex(value,5)}\;${U(unit(k))}`);
+  return eq(raw`${sym(k)}=${exact}\;${U(unit(k))}\doteq${rounded(value).tex}\;${U(unit(k))}`);
 }
-function steps(given,wants,values){
-  const rest=[...wants],known={...given},out=[];
-  while(rest.length){
-    const direct=directCandidates(mode,known);
-    const step=direct.find(e=>e.target===rest[0])||direct.find(e=>rest.includes(e.target))||
-      {target:rest[0],...C.basis(mode,Object.keys(known))(rest[0])};
-    const k=step.target, answer=values[k];rest.splice(rest.indexOf(k),1);
-    const s=sym(k), bg=step.base||reason(step,mode);
-    const exact=exactLine(k,answer);
-    const calc=raw`${s}=${rhs(step)}`+(step.terms.length?raw`\approx ${rhs(step,known)}\;${U(unit(k))}`:'')+(exact?'':raw`\approx ${tex(answer,5)}\;${U(unit(k))}`);
-    out.push('<div class="step"><p><strong>'+named(k)+'</strong></p><p>'+(step.base?'Výchozí vztah:':'Spojíme vztahy a vyjádříme hledanou veličinu:')+'</p>'+eq(bg)+eq(calc)+exact+'</div>');
-    known[k]=answer;
+const numericFormatters=new Map();
+function fixed(x,d){
+  if(!numericFormatters.has(d))numericFormatters.set(d,new Intl.NumberFormat('cs-CZ',{useGrouping:false,minimumFractionDigits:d,maximumFractionDigits:d}));
+  return numericFormatters.get(d).format(x);
+}
+function halfUp(x,places){
+  const scale=10**places,z=x*scale;
+  return Math.round(z+Math.min(.000001,Math.abs(z)*4*Number.EPSILON))/scale;
+}
+function rounded(x,intermediate=false){
+  const exp=x>0?Math.floor(Math.log10(x)+1e-12):0;
+  let digits=Math.max(intermediate?3:1,(intermediate?3:1)-exp);
+  if(x>0&&(exp<-4||exp>=7)){
+    const sig=intermediate?4:2;
+    const mantissa=halfUp(x/10**exp,sig-1);
+    const e=mantissa>=10?exp+1:exp;
+    const a=mantissa>=10?1:mantissa;
+    return {value:a*10**e,tex:fixed(a,sig-1).replace(',','{,}')+'\\cdot10^{'+e+'}'};
   }
-  return out.join('');
+  const y=halfUp(x,digits);
+  return {value:y,tex:fixed(y,digits).replace(',','{,}')};
 }
+const relationRow=r=>[[r[0],1],...r[1].map(([k,p])=>[k,-p])];
+const tiny=x=>Math.abs(x)<1e-8;
+const pnorm=x=>Math.round(x*1e8)/1e8;
+const accumulate=(terms,key,d)=>{terms[key]=(terms[key]||0)+d;if(tiny(terms[key]))delete terms[key];};
+function powerClean(s,p){
+  if(Math.abs(p-1)<1e-8)return s;
+  if(Math.abs(p-.5)<1e-8)return '\\sqrt{'+s+'}';
+  if(Math.abs(p-2)<1e-8)return s+'^2';
+  if(p>0&&Math.abs(1/p-Math.round(1/p))<1e-7)return '\\sqrt['+Math.round(1/p)+']{'+s+'}';
+  const string=Number.isInteger(p)?String(p):[2,3,4,6,8].reduce((v,d)=>v||(Math.abs(p*d-Math.round(p*d))<1e-7?'('+Math.round(p*d)+'/'+d+')':''),'')||String(+p.toPrecision(4));
+  return s+'^{'+string+'}';
+}
+function product(items,map=sym){
+  return items.length?items.map(([k,p])=>powerClean(map(k),p)).join('\\cdot '):'1';
+}
+function mul(c,s){return tiny(c-1)?s:(s==='1'?coefficient(c):coefficient(c)+'\\cdot '+s);}
+function flatFormula(f,map=sym){
+  const top=f.terms.filter(([,p])=>p>0),bottom=f.terms.filter(([,p])=>p<0).map(([k,p])=>[k,-p]);
+  const a=product(top,map), b=product(bottom,map);
+  return mul(f.coef,bottom.length?'\\frac{'+a+'}{'+b+'}':a);
+}
+function lawValue(r,k){
+  const row=relationRow(r), a=row.find(([q])=>q===k)[1];
+  return {target:k,rel:r,coef:r[2]**(1/a),terms:row.filter(([q])=>q!==k).map(([q,p])=>[q,pnorm(-p/a)])};
+}
+function orderedDirect(rels, known, preferred){
+  const options=[];
+  for(const r of rels){
+    const missing=relationRow(r).filter(([k])=>!known.has(k));
+    if(missing.length===1)options.push(lawValue(r,missing[0][0]));
+  }
+  return options.find(x=>x.target===preferred)||options[0];
+}
+function pushLine(out,label,left,right){
+  if(right===undefined)out.push([label,left]); else out.push([label,left+'='+right]);
+}
+function grouped(s){return '\\left('+s+'\\right)';}
+function multiplyBy(x,f){return f==='1'?x:x+'\\cdot '+(f.includes('\\cdot')?grouped(f):f);}
+function isolateLaw(step){
+  const {rel,target}=step, result=[], formula=sym(target)+'='+flatFormula(step);
+  const [lhs,terms,c,base]=rel;
+  pushLine(result,'Zapíšeme výchozí vztah.',base);
+  const recipe=sym(lhs)+'='+flatFormula({coef:c,terms});
+  const fromRest=base.includes('_0');
+  if(fromRest)pushLine(result,'Rozběh začíná z klidu. Počáteční rychlost je nulová.',recipe);
+  else if((lhs===target&&base!==recipe)||terms.some(([,p])=>Math.abs(p)===.5)) {
+    if(terms.some(([,p])=>Math.abs(p)===.5)){
+      if(lhs===target)pushLine(result,'Odmocníme obě strany. Bereme kladnou velikost rychlosti.',recipe);
+      else {
+        const sq=terms.map(([k,p])=>[k,2*p]);
+        return result.concat(isolateMonomial([[lhs,2],...sq.map(([k,p])=>[k,-p])],c*c,target,formula,true));
+      }
+    }else if(lhs!==target)pushLine(result,'Vztah zapíšeme jako součin nebo podíl.',recipe);
+  }
+  if(lhs===target)return result;
+  return result.concat(isolateMonomial(relationRow(rel),c,target,formula,true));
+}
+function isolateMonomial(row,c,target,formula,showClear){
+  const out=[],exp=row.find(([k])=>k===target)?.[1];
+  if(!exp)return out;
+  const coef=exp>0?1:c,rcoef=exp>0?c:1;
+  const left=row.filter(([,p])=>p*exp>0).map(([k,p])=>[k,Math.abs(p)]);
+  const right=row.filter(([,p])=>p*exp<0).map(([k,p])=>[k,Math.abs(p)]);
+  const factors=left.filter(([k])=>k!==target);
+  const leftSide=mul(coef,product(left)),rightSide=mul(rcoef,product(right));
+  if(showClear){
+    const originalDenominator=row.filter(([k,p])=>p>0&&k!==row[0][0]).map(([k,p])=>[k,p]);
+    if(originalDenominator.length)pushLine(out,'Obě strany vynásobíme jmenovatelem \\('+product(originalDenominator)+'\\).',leftSide,rightSide);
+    else if(exp<0)pushLine(out,'Prohodíme strany rovnice, aby hledaná veličina byla vlevo.',leftSide,rightSide);
+  }
+  const group=mul(coef,product(factors));
+  const exponent=Math.abs(exp);
+  if(group!=='1'){
+    const leftAlone=powerClean(sym(target),exponent);
+    const ratio=mul(rcoef/coef,factors.length?'\\frac{'+product(right)+'}{'+product(factors)+'}':product(right));
+    pushLine(out,'Obě strany vydělíme výrazem \\('+group+'\\).',leftAlone,ratio);
+  }
+  if(!tiny(exponent-1)){
+    const what= tiny(exponent-2)?'Odmocníme obě strany. Bereme kladný výsledek.':tiny(exponent-.5)?'Umocníme obě strany na druhou.':'Obě strany umocníme převrácenou hodnotou exponentu.';
+    pushLine(out,what,formula);
+  }
+  if(!out.length||out.at(-1)[1]!==formula)pushLine(out,'Po zkrácení a úpravě dostaneme hledanou veličinu.',formula);
+  return out;
+}
+function bestRows(m,keys,target){
+  const possible=C.determined(m,keys);
+  relationCounts(m,keys,possible);
+  return (relationPlanCache.get(m+':'+[...keys].sort().join(''))?.[target]||[]).map(i=>modeRows[m][i]);
+}
+function weightedRows(rels,initial,target){
+  const keys=Object.keys(C.model[mode]).filter(k=>!initial.includes(k)), n=rels.length;
+  const basis=[];
+  const eliminate=(row,w)=>{for(const b of basis){const f=row[b.p];if(!tiny(f)){for(let j=0;j<row.length;j++)row[j]-=f*b.row[j];for(let j=0;j<n;j++)w[j]-=f*b.w[j];}}};
+  rels.forEach((r,i)=>{
+    const one=Object.fromEntries(relationRow(r)), row=keys.map(k=>one[k]||0), w=rels.map((_,j)=>+(i===j));
+    eliminate(row,w);const p=row.findIndex(v=>!tiny(v));
+    if(p!==-1){const f=row[p];basis.push({p,row:row.map(v=>v/f),w:w.map(v=>v/f)});}
+  });
+  const result=rels.map(()=>0), goal=keys.map(k=>+(k===target));
+  eliminate(goal,result);
+  return result.map(v=>pnorm(-v));
+}
+function combinedTrace(rels,initial,target){
+  const weights=weightedRows(rels,initial,target), aggregate={};let c=1;
+  const lines=[];
+  rels.forEach((r,i)=>{
+    const a=weights[i];if(tiny(a))return;
+    pushLine(lines,'Použijeme vztah '+(i+1)+'.',r[3]);
+    const row=relationRow(r), denominator=row.filter(([,p])=>p<0).map(([k,p])=>[k,-p]), numerator=row.filter(([,p])=>p>0);
+    const positives={};row.forEach(([k,p])=>accumulate(positives,k,a*p));
+    row.forEach(([k,p])=>accumulate(aggregate,k,a*p));c*=r[2]**a;
+    const one=Object.entries(positives);
+    if(!tiny(a-1))pushLine(lines,'Obě strany vztahu umocníme exponentem '+String(a).replace('.',',')+' a upravíme součiny.',product(one.filter(([,p])=>p>0)),mul(r[2]**a,product(one.filter(([,p])=>p<0).map(([k,p])=>[k,-p]))));
+    else if(denominator.length)pushLine(lines,'Vztah přepíšeme se součinem na obou stranách.',product(numerator),mul(r[2],product(denominator)));
+    if(i>0){
+      const combined=Object.entries(aggregate);
+      pushLine(lines,'Vynásobíme odpovídající strany rovnic a zkrátíme společné činitele.',product(combined.filter(([,p])=>p>0)),mul(c,product(combined.filter(([,p])=>p<0).map(([k,p])=>[k,-p]))));
+    }
+  });
+  const terms=Object.entries(aggregate).filter(([k])=>k!==target).map(([k,p])=>[k,pnorm(-p)]);
+  const final={target,coef:c,terms};
+  return {final,lines:lines.concat(isolateMonomial([[target,1],...Object.entries(aggregate).filter(([k])=>k!==target)],c,target,sym(target)+'='+flatFormula(final),false))};
+}
+function combineWithSubstitution(target,keys,rels){
+  const pending=new Set(keys), defs={}, lines=[];
+  for(let i=0;i<rels.length&&!pending.has(target);i++){
+    const step=orderedDirect(rels,pending,target);
+    if(!step)break;
+    const k=step.target, names=step.terms.filter(([key])=>defs[key]).map(([key])=>key);
+    lines.push(...isolateLaw(step));
+    let coef=step.coef, terms={};
+    for(const [key,p] of step.terms){
+      if(defs[key]){
+        coef*=defs[key].coef**p;
+        for(const [key2,q] of defs[key].terms)accumulate(terms,key2,p*q);
+      }else accumulate(terms,key,p);
+    }
+    const final=defs[k]={target:k,coef,terms:Object.entries(terms).map(([x,p])=>[x,pnorm(p)])};
+    if(names.length){
+      const lhsDen=step.terms.filter(([,p])=>p<0).map(([x,p])=>[x,-p]), rhsNum=step.terms.filter(([,p])=>p>0);
+      if(lhsDen.length)pushLine(lines,'Obě strany vynásobíme jmenovatelem \\('+product(lhsDen)+'\\), aby po dosazení nevznikl dvojitý zlomek.',multiplyBy(sym(k),product(lhsDen)),mul(step.coef,product(rhsNum)));
+      const map=key=>defs[key]?grouped(mul(defs[key].coef,product(defs[key].terms))):sym(key);
+      pushLine(lines,'Dosadíme vyjádření za '+names.map(sym).map(x=>'\\('+x+'\\)').join(', ')+'. Dělení v dosazovaném výrazu zapíšeme jako převrácenou mocninu.',multiplyBy(sym(k),product(lhsDen,map)),mul(step.coef,product(rhsNum,map)));
+      pushLine(lines,'Sloučíme mocniny stejných veličin'+(lhsDen.length?' a obě strany vydělíme tím, co násobí hledanou veličinu.':'.'),sym(k)+'='+flatFormula(final));
+    }
+    pending.add(k);
+  }
+  if(!defs[target])return null;
+  return {final:defs[target],lines};
+}
+function buildGeneral(target,keys){
+  const rels=bestRows(mode,keys,target);
+  return combineWithSubstitution(target,keys,rels)||combinedTrace(rels,keys,target);
+}
+function equationSteps(lines){return lines.map(([caption,e])=>'<p class="derivation-step">'+caption+'</p>'+eq(e)).join('');}
+function numericRhs(step,known,initial){
+  return flatFormula(step,k=>{
+    const f=initial.has(k)?tex(known[k],9):rounded(known[k],true).tex;
+    return grouped(f);
+  });
+}
+function renderSolutionBlock(k,step,lines,answer,known,given,usedLater){
+  const s=sym(k), f=flatFormula(step), display=rounded(answer), units='\\;'+U(unit(k));
+  const exact=exactLine(k,answer);
+  const expanded=equationSteps(lines);
+  const compact=' <p class="derivation-step">Vyjádříme hledanou veličinu.</p>'+eq(s+'='+f);
+  const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+'='+f+'\\quad\\Rightarrow\\quad '+s+'\\doteq '+numericRhs(step,known,new Set(Object.keys(given)))+units);
+  const output=exact||eq(s+(C.near(answer,display.value,1e-10)?'=':'\\doteq ')+display.tex+units);
+  const extra=usedLater?'<p class="derivation-step">Pro další výpočet zapíšeme mezivýsledek přesněji.</p>'+eq(s+'\\doteq '+rounded(answer,true).tex+units):'';
+  return '<div class="step"><p><strong>'+named(k)+'</strong></p>'+(solutionDetail?expanded:compact)+calc+output+extra+'</div>';
+}
+let solutionMode='sequential',solutionDetail=true,solutionState=null;
+function steps(given,wants,values){
+  if(solutionMode==='general')return wants.map(k=>{
+    const x=buildGeneral(k,Object.keys(given));
+    return renderSolutionBlock(k,x.final,x.lines,values[k],given,given,false);
+  }).join('');
+  const pending=[...wants],known={...given}, sequence=[];
+  while(pending.length){
+    const direct=orderedDirect(modeRows[mode],new Set(Object.keys(known)),pending[0]);
+    const general=direct?null:buildGeneral(pending[0],Object.keys(known));
+    const step=direct||general.final,k=step.target;
+    pending.splice(pending.indexOf(k),1);
+    sequence.push({step,lines:direct?isolateLaw(step):general.lines,k,known:{...known}});
+    known[k]=values[k];
+  }
+  return sequence.map(({step,lines,k,known},i)=>renderSolutionBlock(k,step,lines,values[k],known,given,sequence.slice(i+1).some(x=>x.step.terms.some(([name])=>name===k)))).join('');
+}
+function updateSolution(){
+  $('solution-sequential').setAttribute('aria-pressed',String(solutionMode==='sequential'));
+  $('solution-general').setAttribute('aria-pressed',String(solutionMode==='general'));
+  if(!solutionState)return;
+  const {given,actual,values,conversions}=solutionState;
+  replace('solution',(conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+steps(given,actual,values)+'<p class="muted small">Výpočty používají nezaokrouhlené hodnoty; zaokrouhluje se jen zobrazení.</p>');
+  typeset();
+}
+$('solution-sequential').onclick=()=>{solutionMode='sequential';updateSolution();};
+$('solution-general').onclick=()=>{solutionMode='general';updateSolution();};
+$('solution-detail').onchange=e=>{solutionDetail=e.currentTarget.checked;updateSolution();};
 const cases={v:'obvodovou rychlost',w:'úhlovou rychlost',p:'úhlovou dráhu',s:'dráhu po oblouku',f:'frekvenci',T:'periodu',e:'úhlové zrychlení',a:'tečné zrychlení',d:'dostředivé zrychlení',r:'poloměr dráhy',t:'dobu pohybu',n:'počet otáček'};
 function target(k){
   if(mode==='a')return {f:'konečnou frekvenci',T:'okamžitou periodu na konci',v:'konečnou obvodovou rychlost',w:'konečnou úhlovou rychlost',d:'dostředivé zrychlení na konci'}[k]||cases[k];
@@ -479,10 +689,10 @@ function renderData(resetAnswers=true){
   $('solution-panel').hidden=!usable;
   if(usable){
     const conversions=s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>{
-      const x=s.inputs[k];return eq(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)+raw`\;\approx\;`+tex(given[k],8)+raw`\;`+U(unit(k)));
+      const x=s.inputs[k];return eq(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)+raw`\;\doteq\;`+tex(given[k],8)+raw`\;`+U(unit(k)));
     }).join('');
-    replace('solution',(conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+steps(given,actual,analysis.values)+'<p class="muted small">V mezivýpočtech se používají nezaokrouhlené hodnoty.</p>');
-  }else replace('solution','<p class="muted">V řešení se zobrazí hodnoty, které lze ze zadání jednoznačně určit.</p>');
+    solutionState={given,actual,values:analysis.values,conversions}; updateSolution();
+  }else{solutionState=null;replace('solution','');}
   $('answer-box').hidden=!usable;
   if(resetAnswers){$('feedback').textContent='';s.answers={};}
   if(usable){
@@ -536,7 +746,7 @@ $('check').onclick=()=>{
   for(const k of s.current.actual){
     const value=(s.answers[k]||'').trim(),el=$('result-'+k);
     if(!value){el.hidden=true;continue;}
-    const x=readNumber(value),v=s.current.values[k], correct=Number.isFinite(x)&&Math.abs(v-x)<=Math.max(.00005,Math.abs(v)*.005);
+    const x=readNumber(value),v=s.current.values[k], shown=rounded(v).value, correct=x>0&&Number.isFinite(x)&&(C.near(v,x,.005)||C.near(shown,x,.0000001));
     count++;if(correct)ok++;el.hidden=false;el.className=correct?'success':'error';el.textContent=correct?'Správně.':Number.isFinite(x)?'Zkontroluj postup nebo jednotku.':'Zadej číslo bez jednotky.';
   }
   $('feedback').textContent=count?'Správně '+ok+' z '+count+' zadaných odpovědí.':'Zadej alespoň jeden výsledek.';
