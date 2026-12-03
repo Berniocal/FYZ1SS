@@ -132,13 +132,13 @@ if(typeof module!=='undefined')module.exports=Circles;
 </script><script>const NumberSets=(()=>{
   const C=Circles, PI=Math.PI;
   const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},
-    p:{rad:1,'°':PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
+    p:{rad:1,'ot.':2*PI,'°':PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
     a:{'m/s²':1,'cm/s²':.01},e:{'rad/s²':1,'°/s²':PI/180},w:{'rad/s':1,'°/s':PI/180}};
   const units=k=>alt[k]||{[C.meta[k][2]]:1};
   const formatter=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:3,useGrouping:false});
   const text=x=>formatter.format(x);
   const candidateCache=new Map();
-  const preferred={r:['m','cm'],s:['m','cm'],t:['s'],v:['m/s','km/h'],p:['°','rad'],f:['ot/min','Hz'],T:['s'],a:['m/s²','cm/s²'],d:['m/s²','cm/s²'],e:['rad/s²','°/s²'],w:['rad/s','°/s']};
+  const preferred={r:['m','cm'],s:['m','cm'],t:['s'],v:['m/s','km/h'],p:['ot.','rad'],f:['ot/min','Hz'],T:['s'],a:['m/s²','cm/s²'],d:['m/s²','cm/s²'],e:['rad/s²','°/s²'],w:['rad/s','°/s']};
   const grids=[1,.5,.2,.125,.05,.01,.001];
   const eps=(a,b)=>Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),1e-6);
   const multiple=(x,step)=>x>0&&eps(x,Math.round(x/step)*step);
@@ -163,10 +163,10 @@ if(typeof module!=='undefined')module.exports=Circles;
   function outcomeCost(k,x){
     return Math.min(cleanCost(x),exactPi(x)? .23:1.13)+(elementary(x)? .15:0)+(x<.02?.11:0);
   }
-  function candidates(k,scenario,base){
-    const cacheKey=scenario.title+'|'+k+'|'+base;
+  function candidates(k,scenario,base,oddAngle=false){
+    const cacheKey=scenario.title+'|'+k+'|'+base+'|'+oddAngle;
     if(candidateCache.has(cacheKey))return candidateCache.get(cacheKey);
-    const ulist=[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(Boolean))];
+    const ulist=k==='p'&&oddAngle?['°']:[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(Boolean))];
     const results=[];
     ulist.forEach((unit,index)=>{
       const factor=units(k)[unit],x=base/factor;
@@ -192,7 +192,7 @@ if(typeof module!=='undefined')module.exports=Circles;
   }
   function fit(m,i,row,keys){
     const {scenario,values}=C.generate(m,i,row);
-    const choices=keys.map(k=>[k,candidates(k,scenario,values[k])]);
+    const choices=keys.map(k=>[k,candidates(k,scenario,values[k],k==='p'&&(i+3*row)%11===0)]);
     if(choices.some(([,x])=>!x.length))return null;
     const completion=C.complete(m,keys).filter(k=>!keys.includes(k));
     const expand=C.basis(m,[...keys,...completion]),core=['r','w','t'];
@@ -413,7 +413,7 @@ function exactLine(k,value){
   const top=(num===1&&p>0?'':String(num))+(p>0?pi:'');
   const bottom=(den===1?'':String(den))+(p<0?pi:'');
   const exact=bottom?raw`\frac{${top}}{${bottom}}`:top;
-  return eq(raw`${sym(k)}=${exact}\;${U(unit(k))}\doteq${rounded(value).tex}\;${U(unit(k))}`);
+  return eq(sym(k)+'='+exact+'\\'+';'+U(unit(k)))+eq(sym(k)+'\\'+'doteq '+rounded(value).tex+'\\'+';'+U(unit(k)));
 }
 const numericFormatters=new Map();
 function fixed(x,d){
@@ -435,8 +435,9 @@ function displayPrecision(x,y,digits,intermediate){
 }
 function rounded(x,intermediate=false){
   const exp=x>0?Math.floor(Math.log10(x)+1e-12):0;
-  let digits=Math.max(intermediate?3:1,(intermediate?3:1)-exp);
-  if(x>0&&(exp<-4||exp>=7)){
+  const digits=intermediate?3:Math.max(1,1-exp);
+  if(intermediate&&x>0&&exp<-2&&exactDisplay(x,halfUp(x,3)))return displayPrecision(x,halfUp(x,3),3,true);
+  if(x>0&&(exp<(intermediate?-2:-4)||exp>=7)){
     const sig=intermediate?4:2;
     const mantissa=halfUp(x/10**exp,sig-1);
     const e=mantissa>=10?exp+1:exp;
@@ -602,28 +603,102 @@ function buildGeneral(target,keys){
   return combineWithSubstitution(target,keys,rels)||combinedTrace(rels,keys,target);
 }
 function equationSteps(lines){return lines.map(([caption,e])=>'<p class="derivation-step">'+caption+'</p>'+eq(e)).join('');}
-function numericRhs(step,known,initial){
-  return flatFormula(step,k=>{
-    const f=initial.has(k)?tex(known[k],9):rounded(known[k],true).tex;
-    return grouped(f+'\\;'+U(unit(k)));
-  });
+const siFactors={r:[['m',1]],s:[['m',1]],t:[['s',1]],T:[['s',1]],v:[['m',1],['s',-1]],w:[['rad',1],['s',-1]],p:[['rad',1]],f:[['Hz',1]],d:[['m',1],['s',-2]],a:[['m',1],['s',-2]],e:[['rad',1],['s',-2]],n:[['ot.',1]]};
+function numericUnits(k,p){
+  const u=(siFactors[k]||[[unit(k),1]]).map(([name,n])=>name+(tiny(n*p-1)?'':'^{'+pnorm(n*p)+'}')).join('\\,');
+  return '\\mathrm{'+u+'}';
 }
-function renderSolutionBlock(k,step,lines,answer,known,given,usedLater){
+function numericFactor(k,entry,p){
+  if(tiny(p-1))return entry.tex+'\\;'+U(unit(k));
+  if(tiny(p-.5))return '\\sqrt{'+entry.tex+'\\;'+U(unit(k))+'}';
+  const scientific=entry.tex.match(/^(.*?)\\cdot10\^\{(-?\d+)\}$/);
+  if(scientific)return powerClean(scientific[1],p)+'\\cdot10^{'+pnorm(Number(scientific[2])*p)+'}\\;'+numericUnits(k,p);
+  return powerClean(entry.tex,p)+'\\;'+numericUnits(k,p);
+}
+function inputDisplay(k,value,context){
+  if(context.converted[k])return context.converted[k].number;
+  if(Object.hasOwn(context.given,k)){
+    const input=tex(value,12), actual=readNumber(text(value,12));
+    return {tex:input,exact:exactDisplay(value,actual)};
+  }
+  return rounded(value,true);
+}
+function numericRhs(step,known,context){
+  const vals=Object.fromEntries(step.terms.map(([k])=>[k,inputDisplay(k,known[k],context)]));
+  const top=step.terms.filter(([,p])=>p>0).map(([k,p])=>numericFactor(k,vals[k],p)).join('\\cdot ');
+  const bottom=step.terms.filter(([,p])=>p<0).map(([k,p])=>numericFactor(k,vals[k],-p)).join('\\cdot ');
+  return {tex:mul(step.coef,bottom?'\\frac{'+(top||'1')+'}{'+bottom+'}':(top||'1')),exact:Object.values(vals).every(v=>v.exact)};
+}
+function convertEntry(k,input,value){
+  const u=input.u, base=unit(k), x=tex(readNumber(input.value),12), shown=rounded(value,true), symb=sym(k);
+  let caption='Převedeme '+target(k)+' na '+({m:'metry',s:'sekundy',rad:'radiány',Hz:'hertzy','m/s':'metry za sekundu','m/s²':'metry za sekundu na druhou','rad/s':'radiány za sekundu','rad/s²':'radiány za sekundu na druhou'})[base]+'.';
+  let work, piValue;
+  const amount=x+'\\;'+U(u);
+  if(u==='°'||u==='°/s'||u==='°/s²'){
+    caption+=' Použijeme vztah 180° = π rad.';
+    const slow=u==='°'?'':'\\,\\mathrm{s^{-'+(u==='°/s²'?'2':'1')+'}}';
+    work='\\frac{'+x+'\\,{}^\\circ'+slow+'\\cdot\\pi\\;\\mathrm{rad}}{180^\\circ}';
+    piValue=readNumber(input.value)/180;
+  }else if(u==='ot.'){
+    caption+=' Jedna otáčka odpovídá 2π rad.';
+    work=x+'\\cdot2\\pi\\;\\mathrm{rad}';
+    piValue=readNumber(input.value)*2;
+  }else if(u==='ot/min'){
+    caption+=' Počet otáček za minutu vydělíme 60, protože minuta má 60 sekund.';
+    work='\\frac{'+x+'}{60}\\;\\mathrm{Hz}';
+  }else if(u==='km/h'){
+    caption+=' Kilometry převedeme na metry a hodiny na sekundy.';
+    work='\\frac{'+x+'\\cdot1000}{3600}\\;'+U(base);
+  }else if(u==='min'){
+    caption+=' Minuta má 60 sekund.';
+    work=x+'\\cdot60\\;'+U(base);
+  }else{
+    const factor=units(k)[u];
+    const inverse=1/factor;
+    if(factor<1&&inverse>=1&&exactDisplay(inverse,Math.round(inverse))){
+      caption+=' Číselnou hodnotu vydělíme '+text(Math.round(inverse),7)+'.';
+      work='\\frac{'+x+'}{'+tex(Math.round(inverse),7)+'}\\;'+U(base);
+    }else{
+      caption+=' Číselnou hodnotu vynásobíme '+text(factor,7)+'.';
+      work=x+'\\cdot'+tex(factor,7)+'\\;'+U(base);
+    }
+  }
+  const piRounded=piValue?halfUp(piValue,3):0;
+  let piExact='';
+  if(piValue){
+    if(exactDisplay(piValue,piRounded))piExact=(piRounded===1?'':tex(piRounded,9))+'\\pi';
+    else for(const den of [2,3,4,5,6,8,9,10,12,15,16,18,20,24,30,36,45,60,90,120,180,360]){
+      const num=Math.round(piValue*den);
+      if(num>0&&exactDisplay(piValue,num/den)){piExact='\\frac{'+(num===1?'':String(num))+'\\pi}{'+den+'}';break;}
+    }
+  }
+  const exactPi=piExact?piExact+'\\;'+U(base):'';
+  const exactOutput=exactPi?eq(symb+'='+exactPi):'';
+  const html='<p class="derivation-step">'+caption+'</p>'+eq(symb+'='+amount+'='+work)+exactOutput+eq(symb+(shown.exact?'=':'\\doteq ')+shown.tex+'\\;'+U(base));
+  return {number:shown,html};
+}
+function renderSolutionBlock(k,step,lines,answer,known,context,usedLater){
   const s=sym(k), f=flatFormula(step), display=rounded(answer), units='\\;'+U(unit(k));
   const exact=exactLine(k,answer);
   const expanded=equationSteps(lines);
-  const compact=' <p class="derivation-step">Vyjádříme hledanou veličinu.</p>'+eq(s+'='+f);
-  const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+'='+f+'\\quad\\Rightarrow\\quad '+s+'\\doteq '+numericRhs(step,known,new Set(Object.keys(given))));
+  const compact='<p class="derivation-step">Vyjádříme hledanou veličinu.</p>'+eq(s+'='+f);
+  const convert=step.terms.map(([key])=>{
+    if(context.seen.has(key)||!context.converted[key])return '';
+    context.seen.add(key);return context.converted[key].html;
+  }).join('');
+  const n=numericRhs(step,known,context);
+  const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+(n.exact?'=':'\\doteq ')+n.tex);
   const output=exact||eq(s+(C.near(answer,display.value,1e-10)?'=':'\\doteq ')+display.tex+units);
   const middle=usedLater?rounded(answer,true):null;
-  const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek přesněji.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
-  return '<div class="step"><p><strong>'+named(k)+'</strong></p>'+(solutionDetail?expanded:compact)+calc+output+extra+'</div>';
+  const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek na tři desetinná místa.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
+  return '<div class="step"><p><strong>'+named(k)+'</strong></p>'+(solutionDetail?expanded:compact)+convert+calc+output+extra+'</div>';
 }
 let solutionMode='sequential',solutionDetail=true,solutionState=null;
-function steps(given,wants,values){
+function steps(given,wants,values,converted={}){
+  const context={given,converted,seen:new Set()};
   if(solutionMode==='general')return wants.map(k=>{
     const x=buildGeneral(k,Object.keys(given));
-    return renderSolutionBlock(k,x.final,x.lines,values[k],given,given,false);
+    return renderSolutionBlock(k,x.final,x.lines,values[k],given,context,false);
   }).join('');
   const pending=[...wants],known={...given}, sequence=[];
   while(pending.length){
@@ -634,14 +709,14 @@ function steps(given,wants,values){
     sequence.push({step,lines:direct?isolateLaw(step):general.lines,k,known:{...known}});
     known[k]=values[k];
   }
-  return sequence.map(({step,lines,k,known},i)=>renderSolutionBlock(k,step,lines,values[k],known,given,sequence.slice(i+1).some(x=>x.step.terms.some(([name])=>name===k)))).join('');
+  return sequence.map(({step,lines,k,known},i)=>renderSolutionBlock(k,step,lines,values[k],known,context,sequence.slice(i+1).some(x=>x.step.terms.some(([name])=>name===k)))).join('');
 }
 function updateSolution(){
   $('solution-sequential').setAttribute('aria-pressed',String(solutionMode==='sequential'));
   $('solution-general').setAttribute('aria-pressed',String(solutionMode==='general'));
   if(!solutionState)return;
-  const {given,actual,values,conversions}=solutionState;
-  replace('solution',(conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+steps(given,actual,values)+'<p class="muted small">Výpočty používají nezaokrouhlené hodnoty; zaokrouhluje se jen zobrazení.</p>');
+  const {given,actual,values,converted}=solutionState;
+  replace('solution',steps(given,actual,values,converted)+'<p class="muted small">Výpočty používají nezaokrouhlené hodnoty; zaokrouhluje se jen zobrazení.</p>');
   typeset();
 }
 $('solution-sequential').onclick=()=>{solutionMode='sequential';updateSolution();};
@@ -664,7 +739,7 @@ function phrase(entry){
 function givenSentence(k,entry){
   const x=phrase(entry),atEnd=mode==='a', end=atEnd?' na konci sledovaného úseku':'';
   return {r:'Poloměr dráhy je '+x,t:'Pohyb sledujeme po dobu '+x,v:'Obvodová rychlost'+end+' je '+x,s:'Po oblouku urazí '+x,
-    w:'Úhlová rychlost'+end+' je '+x,p:'Za tu dobu opíše úhel '+x,
+    w:'Úhlová rychlost'+end+' je '+x,p:entry.u==='ot.'?'Za tu dobu vykoná '+x:'Za tu dobu opíše úhel '+x,
     f:entry.u==='ot/min'?(atEnd?'Na konci úseku odpovídá rychlost tempu '+x:'Za minutu se otočí '+phrase({...entry,u:'ot.'})):'Frekvence'+end+' je '+x,
     T:atEnd?'Okamžitá perioda na konci úseku je '+x:'Jedna otáčka trvá '+x,
     d:'Dostředivé zrychlení'+end+' je '+x,n:'Za sledovanou dobu vykoná '+x,e:'Úhlové zrychlení je '+x,a:'Tečné zrychlení je '+x}[k]+'.';
@@ -699,11 +774,8 @@ function renderData(resetAnswers=true){
   $('problem-note').textContent=invalidInput.length?'Doplň platné kladné hodnoty.':analysis?.invalid.length?'Zkontroluj zadané hodnoty a jednotky.':!want.length?'Přidej známou veličinu.':'';
   $('solution-panel').hidden=!usable;
   if(usable){
-    const conversions=s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>{
-      const x=s.inputs[k], shown=text(given[k],8), exact=exactDisplay(given[k],Number(shown.replace(',','.')));
-      return eq(sym(k)+'='+tex(readNumber(x.value),8)+'\\;'+U(x.u)+(exact?'=':'\\doteq ')+tex(given[k],8)+'\\;'+U(unit(k)));
-    }).join('');
-    solutionState={given,actual,values:analysis.values,conversions}; updateSolution();
+    const converted=Object.fromEntries(s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>[k,convertEntry(k,s.inputs[k],given[k])]));
+    solutionState={given,actual,values:analysis.values,converted}; updateSolution();
   }else{solutionState=null;replace('solution','');}
   $('answer-box').hidden=!usable;
   if(resetAnswers){$('feedback').textContent='';s.answers={};}
