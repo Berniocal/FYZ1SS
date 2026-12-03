@@ -162,10 +162,10 @@ if(typeof module!=='undefined')module.exports=Circles;
   function outcomeCost(k,x){
     return Math.min(cleanCost(x),exactPi(x)? .23:1.13)+(elementary(x)? .15:0)+(x<.02?.11:0);
   }
-  function candidates(k,scenario,base,oddAngle=false,radiusUnit){
-    const cacheKey=scenario.title+'|'+k+'|'+base+'|'+oddAngle+'|'+radiusUnit;
+  function candidates(k,scenario,base,oddAngle=false,forcedUnit){
+    const cacheKey=scenario.title+'|'+k+'|'+base+'|'+oddAngle+'|'+forcedUnit;
     if(candidateCache.has(cacheKey))return candidateCache.get(cacheKey);
-    const ulist=k==='p'&&oddAngle?['°']:k==='r'&&radiusUnit?[radiusUnit]:[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(u=>Object.hasOwn(units(k),u)))];
+    const ulist=forcedUnit?[forcedUnit]:k==='p'&&oddAngle?['°']:[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(u=>Object.hasOwn(units(k),u)))];
     const results=[];
     ulist.forEach((unit,index)=>{
       const factor=units(k)[unit],x=base/factor;
@@ -189,10 +189,14 @@ if(typeof module!=='undefined')module.exports=Circles;
     candidateCache.set(cacheKey,best);
     return best;
   }
-  function fit(m,i,row,keys){
+  function fit(m,i,row,keys,forced={}){
     const {scenario,values}=C.generate(m,i,row);
-    const radiusUnit=values.r>=10?'m':['m','dm','cm'][(i+row)%3];
-    const choices=keys.map(k=>[k,candidates(k,scenario,values[k],k==='p'&&(i+3*row)%11===0&&!(keys.includes('r')&&keys.includes('v')),radiusUnit)]);
+    const radiusUnit=forced.r||(values.r>=10?'m':['m','dm','cm'][(i+row)%3]);
+    const convertsRadius=keys.includes('r')&&radiusUnit!=='m', convertsSpeed=keys.includes('v')&&forced.v==='km/h';
+    if(forced.r&&convertsRadius&&values.r>=10)return null;
+    if(convertsSpeed&&scenario.title.includes('Gramofon'))return null;
+    const oddAngle=(i+3*row)%11===0&&!convertsRadius&&!convertsSpeed&&!(keys.includes('r')&&keys.includes('v'));
+    const choices=keys.map(k=>[k,candidates(k,scenario,values[k],k==='p'&&oddAngle,k==='r'?radiusUnit:forced[k])]);
     if(choices.some(([,x])=>!x.length))return null;
     const completion=C.complete(m,keys).filter(k=>!keys.includes(k));
     const expand=C.basis(m,[...keys,...completion]),core=['r','w','t'];
@@ -218,11 +222,11 @@ if(typeof module!=='undefined')module.exports=Circles;
     walk(0,{}, {},0);
     return Number.isFinite(result.best)?{scenario,inputs:result.entries}:null;
   }
-  function choose(m,first,row,keys){
+  function choose(m,first,row,keys,forced){
     for(const i of [first,...C.scenes.map((_,n)=>n).filter(n=>n!==first)])if(C.scenes[i][m]){
       const len=C.scenes[i].rows.length;
       for(let j=0;j<len;j++){
-        const at=(row+j)%len,solution=fit(m,i,at,keys);
+        const at=(row+j)%len,solution=fit(m,i,at,keys,forced);
         if(solution)return {...solution,i,row:at};
       }
     }
@@ -256,21 +260,49 @@ function named(k){
   return label(k);
 }
 const shuffled=xs=>xs.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function takePreset(s,desired){
+  if(!s.presets?.length)s.presets=shuffled(C.presets[mode]);
+  if(!desired)return s.presets.shift();
+  const slot=s.presets.findIndex(keys=>keys.includes(desired));
+  if(slot!==-1)return s.presets.splice(slot,1)[0];
+  const options=C.presets[mode].filter(keys=>keys.includes(desired));
+  const distinct=options.filter(keys=>keys.join()!==s.known.join());
+  return shuffled(distinct.length?distinct:options)[0]||s.presets.shift();
+}
+function lessonUnits(s,conversion){
+  const forced={r:'m',v:'m/s'};
+  if(conversion==='v')forced.v='km/h';
+  if(conversion==='r'){
+    forced.r=(s.radiusTurn||0)%2===0?'cm':'dm';
+    s.radiusTurn=(s.radiusTurn||0)+1;
+  }
+  return forced;
+}
 function fresh(first=false){
   const s=state(), valid=C.scenes.map((o,i)=>o[mode]?i:-1).filter(i=>i!==-1);
+  // One planned conversion per three generates, alternating speed and radius.
+  const lesson=s.lesson||0, due=lesson%3===0;
+  const preferred=due?((Math.floor(lesson/3)+(mode==='a'?1:0))%2===0?'v':'r'):null;
+  if(s.auto&&!first)s.known=[...takePreset(s,preferred)];
+  const other=preferred==='v'?'r':'v';
+  const conversion=preferred&&(s.known.includes(preferred)?preferred:s.known.includes(other)?other:null);
+  s.forcedUnits=lessonUnits(s,conversion);
+  s.lesson=lesson+1;
   if(!s.deck?.length){s.deck=shuffled(valid); if(s.deck[0]===s.last)s.deck.push(s.deck.shift());}
-  const i=s.deck.shift(), row=Math.floor(Math.random()*C.scenes[i].rows.length);
+  // Use conversions on stories where that unit is natural, without replacing the whole story deck.
+  const natural=conversion==='r'?i=>C.scenes[i].rows.some(([r])=>r<10):
+    conversion==='v'?i=>!C.scenes[i].title.includes('Gramofon'):()=>true;
+  const j=s.deck.findIndex(natural);
+  const i=j>=0?s.deck.splice(j,1)[0]:s.deck.shift();
+  const row=Math.floor(Math.random()*C.scenes[i].rows.length);
   s.i=i;s.row=row;s.manual=false;s.inputs={};s.answers={};
-  if(s.auto&&!first){
-    if(!s.presets?.length)s.presets=shuffled(C.presets[mode]);
-    s.known=[...s.presets.shift()];
-  }
   fitInputs();s.last=s.i;
+  if(s.i!==i)s.deck=s.deck.filter(x=>x!==s.i);
   $('solution-details').open=false;$('answer-details').open=false;
   renderAll();
 }
 function fitInputs(){
-  const s=state(), fit=NumberSets.choose(mode,s.i,s.row,s.known);
+  const s=state(), fit=NumberSets.choose(mode,s.i,s.row,s.known,s.forcedUnits)||NumberSets.choose(mode,s.i,s.row,s.known);
   if(fit)Object.assign(s,fit);
   else{s.scenario=C.scenes[s.i];s.inputs=Object.fromEntries(s.known.map(k=>[k,{value:'',u:unit(k)}]));}
 }
