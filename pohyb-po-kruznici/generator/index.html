@@ -435,7 +435,7 @@ function displayPrecision(x,y,digits,intermediate){
 }
 function rounded(x,intermediate=false){
   const exp=x>0?Math.floor(Math.log10(x)+1e-12):0;
-  const digits=intermediate?3:Math.max(1,1-exp);
+  const digits=intermediate?Math.max(3,2-exp):Math.max(1,1-exp);
   if(intermediate&&x>0&&exp<-2&&exactDisplay(x,halfUp(x,3)))return displayPrecision(x,halfUp(x,3),3,true);
   if(x>0&&(exp<(intermediate?-2:-4)||exp>=7)){
     const sig=intermediate?4:2;
@@ -690,7 +690,7 @@ function renderSolutionBlock(k,step,lines,answer,known,context,usedLater){
   const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+(n.exact?'=':'\\doteq ')+n.tex);
   const output=exact||eq(s+(C.near(answer,display.value,1e-10)?'=':'\\doteq ')+display.tex+units);
   const middle=usedLater?rounded(answer,true):null;
-  const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek na tři desetinná místa.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
+  const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek přesněji.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
   return '<div class="step"><p><strong>'+named(k)+'</strong></p>'+(solutionDetail?expanded:compact)+convert+calc+output+extra+'</div>';
 }
 let solutionMode='sequential',solutionDetail=true,solutionState=null;
