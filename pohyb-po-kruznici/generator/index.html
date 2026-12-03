@@ -131,14 +131,13 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 if(typeof module!=='undefined')module.exports=Circles;
 </script><script>const NumberSets=(()=>{
   const C=Circles, PI=Math.PI;
-  const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},
-    p:{rad:1,'ot.':2*PI,'°':PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
-    a:{'m/s²':1,'cm/s²':.01},e:{'rad/s²':1,'°/s²':PI/180},w:{'rad/s':1,'°/s':PI/180}};
+  // Alternate units agreed with the teacher. Everything else uses its standard unit.
+  const alt={r:{m:1,dm:.1,cm:.01},v:{'m/s':1,'km/h':1/3.6},p:{rad:1,'°':PI/180}};
   const units=k=>alt[k]||{[C.meta[k][2]]:1};
   const formatter=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:3,useGrouping:false});
   const text=x=>formatter.format(x);
   const candidateCache=new Map();
-  const preferred={r:['m','cm'],s:['m','cm'],t:['s'],v:['m/s','km/h'],p:['ot.','rad'],f:['ot/min','Hz'],T:['s'],a:['m/s²','cm/s²'],d:['m/s²','cm/s²'],e:['rad/s²','°/s²'],w:['rad/s','°/s']};
+  const preferred={r:['m','dm','cm'],v:['m/s','km/h'],p:['rad']};
   const grids=[1,.5,.2,.125,.05,.01,.001];
   const eps=(a,b)=>Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),1e-6);
   const multiple=(x,step)=>x>0&&eps(x,Math.round(x/step)*step);
@@ -163,10 +162,10 @@ if(typeof module!=='undefined')module.exports=Circles;
   function outcomeCost(k,x){
     return Math.min(cleanCost(x),exactPi(x)? .23:1.13)+(elementary(x)? .15:0)+(x<.02?.11:0);
   }
-  function candidates(k,scenario,base,oddAngle=false){
-    const cacheKey=scenario.title+'|'+k+'|'+base+'|'+oddAngle;
+  function candidates(k,scenario,base,oddAngle=false,radiusUnit){
+    const cacheKey=scenario.title+'|'+k+'|'+base+'|'+oddAngle+'|'+radiusUnit;
     if(candidateCache.has(cacheKey))return candidateCache.get(cacheKey);
-    const ulist=k==='p'&&oddAngle?['°']:[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(Boolean))];
+    const ulist=k==='p'&&oddAngle?['°']:k==='r'&&radiusUnit?[radiusUnit]:[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(u=>Object.hasOwn(units(k),u)))];
     const results=[];
     ulist.forEach((unit,index)=>{
       const factor=units(k)[unit],x=base/factor;
@@ -192,7 +191,8 @@ if(typeof module!=='undefined')module.exports=Circles;
   }
   function fit(m,i,row,keys){
     const {scenario,values}=C.generate(m,i,row);
-    const choices=keys.map(k=>[k,candidates(k,scenario,values[k],k==='p'&&(i+3*row)%11===0)]);
+    const radiusUnit=values.r>=10?'m':['m','dm','cm'][(i+row)%3];
+    const choices=keys.map(k=>[k,candidates(k,scenario,values[k],k==='p'&&(i+3*row)%11===0&&!(keys.includes('r')&&keys.includes('v')),radiusUnit)]);
     if(choices.some(([,x])=>!x.length))return null;
     const completion=C.complete(m,keys).filter(k=>!keys.includes(k));
     const expand=C.basis(m,[...keys,...completion]),core=['r','w','t'];
@@ -739,7 +739,7 @@ function phrase(entry){
 function givenSentence(k,entry){
   const x=phrase(entry),atEnd=mode==='a', end=atEnd?' na konci sledovaného úseku':'';
   return {r:'Poloměr dráhy je '+x,t:'Pohyb sledujeme po dobu '+x,v:'Obvodová rychlost'+end+' je '+x,s:'Po oblouku urazí '+x,
-    w:'Úhlová rychlost'+end+' je '+x,p:entry.u==='ot.'?'Za tu dobu vykoná '+x:'Za tu dobu opíše úhel '+x,
+    w:'Úhlová rychlost'+end+' je '+x,p:'Za tu dobu opíše úhel '+x,
     f:entry.u==='ot/min'?(atEnd?'Na konci úseku odpovídá rychlost tempu '+x:'Za minutu se otočí '+phrase({...entry,u:'ot.'})):'Frekvence'+end+' je '+x,
     T:atEnd?'Okamžitá perioda na konci úseku je '+x:'Jedna otáčka trvá '+x,
     d:'Dostředivé zrychlení'+end+' je '+x,n:'Za sledovanou dobu vykoná '+x,e:'Úhlové zrychlení je '+x,a:'Tečné zrychlení je '+x}[k]+'.';
