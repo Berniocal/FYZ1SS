@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="cs"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173b59">
+<title>Generátor příkladů · Pohyb po kružnici | Fyzika 1 SŠ</title>
+<style>:root{color-scheme:light dark;--bg:#f3f6fa;--panel:#fff;--ink:#172b3c;--sub:#496275;--blue:#17648d;--line:#d8e2eb;--soft:#edf6fc;--ok:#086653;--ok-bg:#e8f7f1;--warn:#802c27}
+@media(prefers-color-scheme:dark){:root{--bg:#101c29;--panel:#172637;--ink:#e7f1fa;--sub:#abbed0;--blue:#8acbf4;--line:#344a60;--soft:#20354b;--ok:#8ce4c7;--ok-bg:#183c3a;--warn:#ffb4a9}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,sans-serif}header{background:#173b59;color:#fff;padding:22px max(16px,calc((100vw - 1060px)/2)) 33px}header p{margin:6px 0 0;color:#d6e7f3}header a{color:#e1f3ff}h1{font-size:clamp(28px,5vw,43px);line-height:1.13;margin:13px 0 0}
+a{color:var(--blue)}main{max-width:1092px;margin:0 auto;padding:16px}h2,h3{line-height:1.25}h2{font-size:1.37rem;margin:0 0 12px}h3{font-size:1.13rem;margin:0 0 8px}p{margin:0 0 10px}.muted{color:var(--sub)}
+.layout{display:grid;grid-template-columns:minmax(305px,365px) minmax(0,1fr);gap:15px;align-items:start}.stack{display:grid;gap:14px;min-width:0}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #142c4e0b}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}button{font:inherit;line-height:1.25;font-weight:650;cursor:pointer;background:var(--soft);border:1px solid var(--line);color:var(--blue);min-height:42px;padding:8px 12px;border-radius:8px}button.primary,button[aria-pressed=true]{background:#17648d;color:#fff;border-color:#17648d}button:disabled{opacity:.52;cursor:not-allowed}.small{font-size:.875rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700}fieldset p{font-size:.91rem;margin:4px 0 7px}.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.pick label{display:flex;align-items:center;gap:5px;line-height:1.15;min-height:45px;padding:5px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:.81rem}.pick label .symbol{font-weight:700;min-width:21px;font-family:Georgia,serif;font-size:.99rem}.pick input{width:17px;height:17px;flex:none;margin:0 0 0 2px;accent-color:#17648d}.pick label:has(input:checked){background:var(--soft);border-color:var(--blue)}.pick label[data-computed=true]{box-shadow:inset 0 -2px var(--ok)}
+.status{background:var(--soft);padding:9px 10px;border-radius:8px;margin:10px 0 0;font-size:.9rem}.status p:last-child{margin-bottom:0}.success{color:var(--ok)}.error{color:var(--warn)}
+.value{display:grid;grid-template-columns:minmax(76px,1fr) minmax(90px,130px) minmax(65px,94px);gap:7px;align-items:center;margin:5px 0;font-size:.89rem}.value label{line-height:1.2}.value input,.value select{font:inherit;width:100%;min-width:0;min-height:38px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px}.value input[aria-invalid=true]{border-color:var(--warn)}.badge{background:var(--soft);color:var(--blue);font-size:.82rem;font-weight:650;border-radius:5px;padding:3px 7px;display:inline-block;margin-bottom:8px}.given{margin:10px 0;padding-left:22px}.given li{margin:3px 0}.question{font-weight:600}.question span{font-weight:400}.answer-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(65px,112px) 57px;gap:7px;align-items:center;margin:5px 0}.answer-row input{min-height:38px;min-width:0;width:100%;font:inherit;padding:5px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}.answer-row small{grid-column:1/-1}.answer-row label{font-size:.91rem}
+summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[open] summary{margin-bottom:9px}.step{border-left:3px solid var(--blue);padding:7px 10px;margin:10px 0;background:var(--soft);border-radius:0 7px 7px 0;overflow-wrap:anywhere}.step p{margin:2px 0}.equation{display:block;max-width:100%;overflow-x:auto;padding:3px 0}.equation mjx-container[display=true]{margin:5px 0!important;text-align:left!important}.formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.formula-grid div{background:var(--soft);padding:6px 9px;border-radius:7px}.sources{font-size:.85rem;margin:14px 0}.sources ul{padding-left:22px}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}
+@media(max-width:735px){.layout{grid-template-columns:minmax(0,1fr)}.panel{padding:13px}}@media(max-width:390px){main{padding:10px}.panel{padding:11px}.formula-grid{grid-template-columns:minmax(0,1fr)}.modes button{width:100%}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head><body>
+<header><a href="../../">← Fyzika 1 SŠ</a> · <a href="../">Zápis: Pohyb po kružnici</a>
+<h1>Generátor příkladů: Pohyb po kružnici</h1><p>Kinematika · 1. ročník SŠ</p></header>
+<main>
+<nav class="modes" aria-label="Typ pohybu">
+<button id="uniform" type="button" aria-pressed="true">Rovnoměrný pohyb</button>
+<button id="accelerated" type="button" aria-pressed="false">Rovnoměrně zrychlený pohyb</button>
+</nav>
+<div class="layout">
+<aside class="panel" aria-labelledby="setting-title">
+<h2 id="setting-title">Nastavení</h2>
+<p id="mode-note" class="muted small"></p>
+<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><button id="auto" type="button" aria-pressed="true">Náhodná sada známých</button></div>
+<fieldset><legend>Které veličiny budou zadané?</legend>
+<p class="muted">Zaškrtni známé. Zeleně podtržené veličiny půjdou dopočítat.</p><div id="pick" class="pick"></div></fieldset>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="actions"><button id="complete" type="button">Doplnit minimum pro všechny</button></div>
+<details id="manual"><summary>Zadat vlastní hodnoty</summary><p class="muted small">Uprav hodnoty zaškrtnutých veličin. Zadání a řešení se přepočítají.</p><div id="known-values"></div></details>
+</aside>
+<div class="stack">
+<section class="panel" id="exercise" aria-labelledby="task-title">
+<span class="badge" id="task-mode"></span><h2 id="task-title">Zadání</h2>
+<div id="problem"></div><div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat zadané odpovědi</button></div><p id="feedback" aria-live="polite"></p></details></div>
+</section>
+<section class="panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
+<section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><p id="formula-info" class="muted small"></p><div id="formula-list" class="formula-grid"></div></section>
+</div></div>
+<div class="actions"><button id="other-mode" type="button"></button></div>
+<details class="sources muted"><summary>Inspirace a rozměry</summary><ul>
+<li><a href="https://www.gyoa.cz/data/cf3/000173_000241.pdf">Gymnázium a OA Orlová: příklady z kinematiky</a></li>
+<li><a href="https://www.spszengrova.cz/wp-content/uploads/2020/04/FYZ_1_Kinematika-II_UT-PL.pdf#page=8">SPŠ Zengrova: pracovní list k pohybu po kružnici</a></li>
+<li><a href="https://www.fs.cvut.cz/content/files/12102/2025/Teoreticka_cviceni_z_Fyziky_I_a_II-4.pdf#page=32">ČVUT: cvičení z kinematiky a otáčení</a></li>
+<li><a href="https://media3.bosch-home.com/Documents/specsheet/cs-CZ/WGE03200BY.pdf#page=2">Bosch: rozsah otáček při odstřeďování</a></li>
+<li><a href="https://docs.audio-technica.com/us/at_lp60x_um_162501370_v2_en_web_190502.pdf#page=12">Audio-Technica: běžné rychlosti gramofonu</a></li>
+</ul></details>
+</main><script>const Circles=(()=>{
+  const P=2*Math.PI;
+  const meta={
+    r:['poloměr','r','m'],t:['čas','t','s'],v:['obvodová rychlost','v','m/s'],s:['dráha po oblouku','s','m'],
+    w:['úhlová rychlost','\\omega','rad/s'],p:['úhlová dráha','\\varphi','rad'],f:['frekvence','f','Hz'],
+    T:['perioda','T','s'],d:['dostředivé zrychlení','a_d','m/s²'],n:['počet otáček','N','ot.'],
+    e:['úhlové zrychlení','\\varepsilon','rad/s²'],a:['tečné zrychlení','a_t','m/s²']
+  };
+  // Each quantity is C·r^i·q^j·t^k. q is ω (uniform) or ε (start from rest).
+  const common={r:[1,0,0,1],t:[0,0,1,1]};
+  const model={
+    u:{...common,v:[1,1,0,1],s:[1,1,1,1],w:[0,1,0,1],p:[0,1,1,1],f:[0,1,0,1/P],
+      T:[0,-1,0,P],d:[1,2,0,1],n:[0,1,1,1/P]},
+    a:{...common,v:[1,1,1,1],s:[1,1,2,.5],w:[0,1,1,1],p:[0,1,2,.5],f:[0,1,1,1/P],
+      T:[0,-1,-1,P],d:[1,2,2,1],n:[0,1,2,.5/P],e:[0,1,0,1],a:[1,1,0,1]}
+  };
+  const names={u:'Rovnoměrný pohyb po kružnici',a:'Rovnoměrně zrychlený pohyb po kružnici'};
+  const order=['s','p','w','v','r','t','f','T','d','n','e','a'];
+  // Eliminate the known vectors; track their contributions, not measured numbers.
+  function basis(mode,known){
+    const rows=[];
+    for(const k of known){
+      const row=model[mode][k].slice(0,3), c=Object.fromEntries(known.map(j=>[j,+(k===j)]));
+      for(const b of rows){const h=row[b.p]; for(let j=0;j<3;j++)row[j]-=h*b.row[j]; for(const j of known)c[j]-=h*b.c[j];}
+      const p=row.findIndex(x=>Math.abs(x)>1e-9);
+      if(p<0)continue;
+      const scale=row[p]; rows.push({p,row:row.map(x=>x/scale),c:Object.fromEntries(known.map(j=>[j,c[j]/scale]))});
+    }
+    return target=>{
+      const row=model[mode][target].slice(0,3), c=Object.fromEntries(known.map(j=>[j,0]));
+      for(const b of rows){const h=row[b.p];for(let j=0;j<3;j++)row[j]-=h*b.row[j];for(const j of known)c[j]+=h*b.c[j];}
+      if(row.some(x=>Math.abs(x)>1e-8)) return null;
+      const terms=Object.entries(c).filter(([,p])=>Math.abs(p)>1e-8).map(([k,p])=>[k,Math.round(p*1e8)/1e8]);
+      return {terms,coef:terms.reduce((v,[k,p])=>v/model[mode][k][3]**p,model[mode][target][3])};
+    };
+  }
+  function analyze(mode,given){
+    const keys=Object.keys(given), dependencies=basis(mode,keys), values={...given}, invalid=[];
+    for(const k of keys){const eq=basis(mode,keys.filter(x=>x!==k))(k);
+      if(eq && !near(given[k],evaluate(eq,given),.001)) invalid.push(k);
+    }
+    for(const k of order)if(k in model[mode]&&!(k in values)){
+      const eq=dependencies(k); if(eq){const ans=evaluate(eq,given); if(Number.isFinite(ans)&&ans>0)values[k]=ans;}
+    }
+    return {values,invalid};
+  }
+  const near=(a,b,tol=1e-8)=>Math.abs(a-b)<=tol*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
+  const evaluate=(eq,values)=>eq.terms.reduce((a,[k,p])=>a*values[k]**p,eq.coef);
+  const determined=(mode,keys)=>{const find=basis(mode,keys);return order.filter(k=>k in model[mode]&&!keys.includes(k)&&find(k));};
+  function complete(mode,keys){
+    const result=[...keys];
+    for(const k of ['r',mode==='u'?'f':'w','t',...order]){
+      if(!result.includes(k)&&k in model[mode]&&!basis(mode,result)(k))result.push(k);
+    }
+    return result;
+  }
+  const presets={
+    u:[['v','t'],['f','r'],['T','r'],['r','f','t'],['s','p','t'],['d','v','t'],['n','r','t'],['w','s','t'],['v','p','t'],['s','t','d']],
+    a:[['e','t'],['w','t'],['r','w','t'],['r','e','t'],['p','t','r'],['v','a','r'],['v','p','t'],['a','p','t'],['d','w','t'],['s','r','w']]
+  };
+  // r (m), final rotations per minute, elapsed seconds; rotating objects are
+  // viewed relative to their axle, not relative to the ground.
+  const scene=(title,u,a,rows,opts={})=>({title,u,a,rows,opts});
+  const scenes=[
+    scene('Kolotoč na pouti','Na pouti se už kolotoč točí stálým tempem. Sleduj jedno sedadlo.','Obsluha spustí kolotoč. Sedadlo se z klidu rozjíždí a kolotoč prvních několik sekund zrychluje rovnoměrně.',[[2.4,6,8],[2.8,7.5,12],[3.2,5,10],[3,6,15]],{r:'m',f:'ot/min'}),
+    scene('Značka na plášti kola','Klára zvedla zadní kolo bicyklu do stojanu. Kolo se chvíli točí rovnoměrně; sleduj bílou značku na plášti vzhledem k ose kola.','Klára ve stojanu roztočí zadní kolo z klidu. Po dobu rozběhu ber jeho úhlové zrychlení jako konstantní. Sleduj bílou značku na plášti vzhledem k ose kola.',[[.32,120,4],[.34,150,6],[.35,180,5],[.36,120,8]],{r:'cm',f:'ot/min'}),
+    scene('Gramofon u dědy','Děda si pustil oblíbený singl. Sleduj rysku na desce poté, co se rychlost ustálí.','Děda pustí gramofon. Sleduj rysku na desce od stisknutí tlačítka. Krátký rozběh z klidu považuj za rovnoměrně zrychlený.',[[.065,45,2],[.07,45,4],[.075,45,3],[.08,45,5]],{r:'cm',f:'ot/min'}),
+    scene('Buben pračky','Při odstřeďování už pračka drží stejné otáčky. Sleduj jednu dírku v bubnu.','Pračka má buben v klidu a začne roztáčet prádlo před odstřeďováním. Pro sledovaný úsek ber úhlové zrychlení jako konstantní a sleduj jednu dírku v bubnu.',[[.22,600,12],[.24,800,16],[.25,1000,20],[.23,1200,24]],{r:'cm',f:'ot/min'}),
+    scene('Zatáčka na cyklostezce','Cyklista projíždí obloukem cyklostezky a drží stejnou rychlost.','',[[14,7.2,3],[18,6,4],[22,4.5,4],[25,4,5]],{r:'m',v:'km/h'}),
+    scene('Bruslařka na ledě','Ema objíždí na ledě kužely rozestavené do kruhu stálou rychlostí.','Ema se rozjíždí z klidu po kružnici vyznačené kužely. V tomto úseku její rychlost roste o stejnou hodnotu za každou sekundu.',[[10,3.6,4],[12,3,5],[14,2.4,6],[16,2.25,5]],{r:'m',v:'km/h'}),
+    scene('Hrnčířský kruh','Keramický kruh běží rovnoměrně. Sleduj kapku zaschlé hlíny na jeho otáčející se desce.','Při keramice se kruh rozbíhá z klidu. Po dobu rozběhu považuj úhlové zrychlení za stálé. Sleduj kapku zaschlé hlíny na desce.',[[.11,60,4],[.12,75,5],[.13,90,6],[.14,120,8]],{r:'cm',f:'ot/min'}),
+    scene('Větrná elektrárna','Vítr fouká rovnoměrně a rotor drží stálé otáčky. Sleduj špičku jednoho listu.','',[[34,10,6],[42,12,10],[47,9,12],[52,10,9]],{r:'m',f:'ot/min'}),
+    scene('Ruské kolo','Z náměstí pozoruješ jednu kabinu vyhlídkového kola. Kolo se otáčí stálým tempem.','Po nastoupení cestujících se vyhlídkové kolo rozjíždí z klidu. Během rozběhu ber úhlové zrychlení jako konstantní. Sleduj jednu kabinu.',[[14,.75,12],[16,1,15],[18,1.2,20],[20,1,18]],{r:'m',f:'ot/min'}),
+    scene('Ventilátor v učebně','V učebně běží stolní ventilátor na stálé otáčky. Sleduj konec jedné lopatky.','Zapneš stolní ventilátor. Pro krátký rozběh z klidu předpokládej konstantní úhlové zrychlení. Sleduj konec lopatky.',[[.13,720,3],[.14,900,4],[.16,1080,6],[.17,1200,5]],{r:'cm',f:'ot/min'})
+  ];
+  // The number of rotations is only the tracked interval. No invented measurements.
+  function generate(mode,sceneIndex,rowIndex){
+    const scenario=scenes[sceneIndex], [r,rpm,t]=scenario.rows[rowIndex],w=P*rpm/60,q=mode==='u'?w:w/t;
+    const values=Object.fromEntries(Object.entries(model[mode]).map(([k,[i,j,h,c]])=>[k,c*r**i*q**j*t**h]));
+    return {scenario,values};
+  }
+  return {meta,model,names,order,basis,analyze,determined,complete,presets,scenes,generate,near,evaluate};
+})();
+if(typeof module!=='undefined')module.exports=Circles;
+</script><script>(()=>{
+'use strict';
+const C=Circles, $=id=>document.getElementById(id), raw=String.raw, pi=Math.PI;
+const IDs={r:'r',t:'t',v:'v',s:'s',w:'ω',p:'φ',f:'f',T:'T',d:'a<sub>d</sub>',n:'N',e:'ε',a:'a<sub>t</sub>'};
+const pickOrder=['r','t','v','s','w','p','f','T','d','n','e','a'];
+const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},p:{rad:1,'°':pi/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60}};
+const units=k=>alt[k]||{[C.meta[k][2]]:1}, sym=k=>C.meta[k][1], label=k=>C.meta[k][0], unit=k=>C.meta[k][2];
+const text=(x,d=5)=>Number.isFinite(x)?new Intl.NumberFormat('cs-CZ',{maximumSignificantDigits:d,useGrouping:false}).format(x):'–';
+const tex=(x,d=6)=>text(x,d).replace(',','{,}').replace(/^-/,'-');
+function U(u){return {'m/s':raw`\mathrm{m\,s^{-1}}`,'m/s²':raw`\mathrm{m\,s^{-2}}`,'rad/s':raw`\mathrm{rad\,s^{-1}}`,'rad/s²':raw`\mathrm{rad\,s^{-2}}`,'km/h':raw`\mathrm{km\,h^{-1}}`,'ot/min':raw`\mathrm{ot\,min^{-1}}`,'°':raw`{}^\circ`}[u]||raw`\mathrm{${u}}`;}
+const eq=s=>'<div class="equation">\\['+s+'\\]</div>';
+const inline=s=>'\\('+s+'\\)';
+const variable=k=>'<span class="symbol" aria-hidden="true">'+IDs[k]+'</span>';
+const settings={u:{known:['v','t'],auto:true,sequence:0},a:{known:['f','t','r'],auto:true,sequence:0}};
+let mode=location.hash==='#zrychleny'?'a':'u', jobs=Promise.resolve();
+const state=()=>settings[mode];
+function typeset(){
+  if(!window.MathJax?.typesetPromise)return;
+  jobs=jobs.catch(()=>{}).then(()=>MathJax.startup.promise).then(()=>MathJax.typesetPromise([$('problem'),$('solution'),$('formula-list')])).catch(()=>{});
+}
+function replace(id,html){const e=$(id);window.MathJax?.typesetClear?.([e]);e.innerHTML=html;}
+window.addEventListener('load',typeset);
+function named(k){
+  if(mode==='a')return {f:'konečná frekvence',T:'konečná okamžitá perioda',v:'konečná obvodová rychlost',w:'konečná úhlová rychlost',d:'konečné dostředivé zrychlení'}[k]||label(k);
+  return label(k);
+}
+const shuffled=xs=>xs.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function fresh(first=false){
+  const s=state(), valid=C.scenes.map((o,i)=>o[mode]?i:-1).filter(i=>i!==-1);
+  if(!s.deck?.length){s.deck=shuffled(valid); if(s.deck[0]===s.last)s.deck.push(s.deck.shift());}
+  const i=s.deck.shift(), row=Math.floor(Math.random()*C.scenes[i].rows.length);
+  s.last=i; Object.assign(s,C.generate(mode,i,row)); s.manual=false;s.inputs={};s.answers={};
+  if(s.auto&&!first){
+    if(!s.presets?.length)s.presets=shuffled(C.presets[mode]);
+    s.known=[...s.presets.shift()];
+  }
+  for(const k of s.known)defaultEntry(k);
+  $('solution-details').open=false;$('answer-details').open=false;
+  renderAll();
+}
+function defaultEntry(k){
+  const s=state(),u=s.scenario.opts[k]||unit(k);
+  const x=s.values[k]/units(k)[u];
+  s.inputs[k]={u,value:text(x,5)};
+}
+function readNumber(x){
+  const s=x.trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+  return /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)?Number(s):NaN;
+}
+function list(xs){return xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' a '+xs.at(-1);}
+function stagedInfo(){
+  const s=state(), keys=s.known, want=C.determined(mode,keys), gap=C.complete(mode,keys).filter(k=>!keys.includes(k));
+  return {want,gap};
+}
+function renderPick(){
+  $('pick').innerHTML=pickOrder.filter(k=>k in C.model[mode]).map(k=>'<label data-k="'+k+'"><input type="checkbox" value="'+k+'" '+(state().known.includes(k)?'checked':'')+'>'+variable(k)+'<span>'+named(k)+'</span></label>').join('');
+}
+function renderInputs(){
+  const s=state();
+  $('known-values').innerHTML=s.known.map(k=>{
+    const {value,u}=s.inputs[k];
+    return '<div class="value"><label for="in-'+k+'">'+named(k)+'</label><input id="in-'+k+'" inputmode="decimal" type="text" autocomplete="off" data-key="'+k+'" placeholder="Hodnota"><select data-key="'+k+'" aria-label="Jednotka: '+named(k)+'">'+Object.keys(units(k)).map(x=>'<option '+(u===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>';
+  }).join('') || '<p class="muted small">Nejdřív zaškrtni alespoň jednu známou veličinu.</p>';
+  for(const k of s.known)$('in-'+k).value=s.inputs[k].value;
+}
+const commonRows=[
+  ['w',[['f',1]],2*pi,raw`\omega=2\pi f`],['T',[['f',-1]],1,raw`T=\frac1f`],
+  ['p',[['n',1]],2*pi,raw`\varphi=2\pi N`],['v',[['r',1],['w',1]],1,raw`v=r\omega`],
+  ['s',[['r',1],['p',1]],1,raw`s=r\varphi`],['d',[['v',2],['r',-1]],1,raw`a_d=\frac{v^2}{r}`],
+  ['d',[['r',1],['w',2]],1,raw`a_d=r\omega^2`],['d',[['v',1],['w',1]],1,raw`a_d=v\omega`]];
+const modeRows={
+  u:[['s',[['v',1],['t',1]],1,raw`s=vt`],['p',[['w',1],['t',1]],1,raw`\varphi=\omega t`],...commonRows],
+  a:[['e',[['w',1],['t',-1]],1,raw`\varepsilon=\frac{\omega-\omega_0}{t}\quad(\omega_0=0)`],
+     ['p',[['e',1],['t',2]],.5,raw`\varphi=\omega_0 t+\frac12\varepsilon t^2\quad(\omega_0=0)`],
+     ['a',[['e',1],['r',1]],1,raw`a_t=r\varepsilon`],
+     ['p',[['w',1],['t',1]],.5,raw`\varphi=\frac{\omega_0+\omega}{2}t\quad(\omega_0=0)`],
+     ['s',[['a',1],['t',2]],.5,raw`s=v_0t+\frac12a_t t^2\quad(v_0=0)`],
+     ['s',[['v',1],['t',1]],.5,raw`s=\frac{v_0+v}{2}t\quad(v_0=0)`],
+     ['v',[['a',1],['t',1]],1,raw`v=v_0+a_t t\quad(v_0=0)`],
+     ['v',[['a',.5],['s',.5]],Math.SQRT2,raw`v^2=v_0^2+2a_t s\quad(v_0=0)`],
+     ['w',[['e',.5],['p',.5]],Math.SQRT2,raw`\omega^2=\omega_0^2+2\varepsilon\varphi\quad(\omega_0=0)`],...commonRows]
+};
+function rational(n){
+  for(const d of [1,2,3,4,6,8,12]){const i=Math.round(n*d); if(Math.abs(i/d-n)<1e-7)return d===1?String(i):raw`\tfrac{${i}}{${d}}`;}
+  return tex(n,6);
+}
+function coefficient(x){
+  if(Math.abs(x-1)<1e-8)return '';
+  for(const i of [0,1,-1,2,-2,.5,-.5])for(const j of [0,1,-1,.5,-.5,2,-2]){
+    const c=pi**i*2**j;
+    if(Math.abs(c/x-1)>1e-7)continue;
+    const items=[['2',j],[raw`\pi`,i]];
+    const branch=sign=>items.filter(([,a])=>a*sign>0).map(([v,a])=>power(v,Math.abs(a))).join('');
+    const bottom=branch(-1);return bottom?raw`\frac{${branch(1)||'1'}}{${bottom}}`:branch(1);
+  }
+  return tex(x);
+}
+function power(base,p){return p===1?base:p===.5?raw`\sqrt{${base}}`:raw`${base}^{${rational(p)}}`;}
+function rhs(f,values=null){
+  const c=coefficient(f.coef);
+  const branch=sgn=>f.terms.filter(([,p])=>p*sgn>0).map(([k,p])=>power(values?raw`\left(${tex(values[k],8)}\right)`:sym(k),Math.abs(p))).join(raw`\cdot `);
+  const num=branch(1), den=branch(-1);
+  const product=den?raw`\frac{${num||'1'}}{${den}}`:num;
+  return (c?(product?c+raw`\cdot `:c):'')+(product||(c?'':'1'));
+}
+function directCandidates(m,known){
+  const found=[];
+  for(const [output,input,coef,base] of modeRows[m]){
+    const row=[[output,1],...input.map(([k,p])=>[k,-p])];
+    for(const [target,exponent] of row) if(!(target in known)&&row.every(([k])=>k===target||k in known)){
+      found.push({target,base,coef:coef**(1/exponent),terms:row.filter(([k])=>k!==target).map(([k,p])=>[k,-p/exponent])});
+    }
+  }
+  return found;
+}
+function formulaRows(){
+  const u=[raw`f=\frac1T,\quad \omega=2\pi f=\frac{2\pi}{T}`,raw`\varphi=\omega t=2\pi N`,raw`v=r\omega`,raw`s=vt=r\varphi`,raw`a_d=\frac{v^2}{r}=r\omega^2=v\omega`];
+  if(mode==='u')return u;
+  return [raw`\omega=\omega_0+\varepsilon t`,raw`\varphi=\omega_0t+\tfrac12\varepsilon t^2`,raw`a_t=r\varepsilon,\quad v=v_0+a_t t`,raw`s=v_0t+\tfrac12a_t t^2`,raw`\omega^2=\omega_0^2+2\varepsilon\varphi`,raw`f=\frac{\omega}{2\pi},\quad T=\frac1f`,raw`v=r\omega,\quad s=r\varphi,\quad N=\frac{\varphi}{2\pi}`,u[4]];
+}
+function renderFormulas(){
+  $('formula-info').textContent=mode==='a'?'Zadané rozběhy začínají z klidu: ω₀ = 0, v₀ = 0. Rychlosti v a ω, frekvence f, perioda T i dostředivé zrychlení odpovídají hodnotám na konci sledovaného úseku. Perioda je zde okamžitá hodnota 1/f, ne skutečná doba další otáčky.':'Rychlost v má stálou velikost, ale mění směr. φ je celkový opsaný úhel, který může přesáhnout 2π.';
+  replace('formula-list',formulaRows().map(s=>'<div>'+eq(s)+'</div>').join(''));
+}
+function reason(e,m){
+  const normalized=e.terms.map(([k])=>k);
+  if(m==='u'&&e.target==='r'&&normalized.includes('v')&&normalized.includes('t'))return raw`s=vt,\quad s=r\varphi,\quad v=r\omega`;
+  return m==='u'?raw`v=r\omega,\quad s=r\omega t,\quad a_d=r\omega^2,\quad \varphi=\omega t,\quad \omega=2\pi f`:
+    raw`\omega=\varepsilon t,\quad \varphi=\tfrac12\varepsilon t^2,\quad v=r\omega,\quad a_t=r\varepsilon,\quad a_d=r\omega^2`;
+}
+function steps(given,wants,values){
+  const rest=[...wants],known={...given},out=[];
+  while(rest.length){
+    const direct=directCandidates(mode,known);
+    const step=direct.find(e=>e.target===rest[0])||direct.find(e=>rest.includes(e.target))||
+      {target:rest[0],...C.basis(mode,Object.keys(known))(rest[0])};
+    const k=step.target, answer=values[k];rest.splice(rest.indexOf(k),1);
+    const s=sym(k), bg=step.base||reason(step,mode);
+    const calc=raw`${s}=${rhs(step)}`+(step.terms.length?raw`=${rhs(step,known)}\;${U(unit(k))}`:'')+raw`\approx ${tex(answer,5)}\;${U(unit(k))}`;
+    out.push('<div class="step"><p><strong>'+named(k)+'</strong></p><p>'+(step.base?'Výchozí vztah:':'Spojíme vztahy a vyjádříme hledanou veličinu:')+'</p>'+eq(bg)+eq(calc)+'</div>');
+    known[k]=answer;
+  }
+  return out.join('');
+}
+function renderData(resetAnswers=true){
+  const s=state(),{want,gap}=stagedInfo();
+  for(const el of $('pick').querySelectorAll('label'))el.dataset.computed=String(want.includes(el.dataset.k));
+  const status=want.length?
+    '<p class="success"><strong>Lze dopočítat:</strong> '+list(want.map(named))+'.</p>':'<p>Z této kombinace zatím nelze určit žádnou další veličinu.</p>';
+  $('status').innerHTML=status+(gap.length?'<p><strong>Pro výpočet všech přidej například:</strong> '+list(gap.map(named))+'.</p>':'<p>Údaje stačí k určení všech ostatních veličin.</p>');
+  $('complete').disabled=!gap.length;
+  const given={},invalidInput=[];
+  for(const k of s.known){
+    const ent=s.inputs[k], base=readNumber(ent.value)*units(k)[ent.u],ok=Number.isFinite(base)&&base>0&&base<1e15&&base>1e-15;
+    $('in-'+k)?.setAttribute('aria-invalid',String(!ok));
+    if(!ok)invalidInput.push(k);else given[k]=base;
+  }
+  const analysis=invalidInput.length?null:C.analyze(mode,given);
+  const actual=want.filter(k=>k in (analysis?.values||{}));
+  const usable=analysis&&!analysis.invalid.length&&actual.length===want.length&&actual.length>0;
+  let story=s.manual?'Vlastní zadání':s.scenario.title;
+  let html='<h3>'+story+'</h3>';
+  if(!s.manual)html+='<p>'+s.scenario[mode]+'</p>';
+  else if(mode==='a')html+='<p>Pohyb začíná z klidu a úhlové zrychlení je konstantní.</p>';
+  if(s.known.length)html+='<ul class="given">'+s.known.map(k=>{
+    const x=s.inputs[k], valid=!(invalidInput.includes(k));
+    return '<li>'+named(k)+': '+(valid?inline(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)):'<span class="error">chybí platná hodnota</span>')+'</li>';
+  }).join('')+'</ul>';
+  if(want.length)html+='<p class="question">Vypočítej: <span>'+list(want.map(named))+'.</span></p>';
+  if(invalidInput.length)html+='<p class="error">Zadej kladné konečné hodnoty v obvyklém rozsahu.</p>';
+  else if(analysis?.invalid.length)html+='<p class="error">Zadané údaje si odporují: '+list(analysis.invalid.map(named))+'. Zkontroluj čísla a jednotky.</p>';
+  else if(!want.length)html+='<p class="muted small">Vyber jinou kombinaci známých nebo doplň další údaj.</p>';
+  replace('problem',html);
+  if(usable){
+    const conversions=s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>{
+      const x=s.inputs[k];return eq(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)+raw`\;\approx\;`+tex(given[k],8)+raw`\;`+U(unit(k)));
+    }).join('');
+    replace('solution',(conversions?'<p><strong>Převod jednotek</strong></p>'+conversions:'')+steps(given,actual,analysis.values)+'<p class="muted small">V mezivýpočtech se používají nezaokrouhlené hodnoty.</p>');
+  }else replace('solution','<p class="muted">V řešení se zobrazí hodnoty, které lze ze zadání jednoznačně určit.</p>');
+  $('answer-box').hidden=!usable;
+  if(resetAnswers){$('feedback').textContent='';s.answers={};}
+  if(usable){
+    const fields=$('answer-fields');
+    fields.innerHTML=actual.map(k=>'<div class="answer-row"><label for="answer-'+k+'">'+named(k)+'</label><input id="answer-'+k+'" inputmode="decimal" type="text" data-key="'+k+'" autocomplete="off"><span>'+unit(k)+'</span><small id="result-'+k+'" hidden></small></div>').join('');
+    for(const k of actual)$('answer-'+k).value=s.answers[k]||'';
+    s.current={actual,values:analysis.values};
+  }else s.current=null;
+  typeset();
+}
+function renderControls(){
+  $('uniform').setAttribute('aria-pressed',mode==='u');$('accelerated').setAttribute('aria-pressed',mode==='a');
+  $('mode-note').textContent=mode==='a'?'Rozběh z klidu se stálým úhlovým zrychlením.':'Pohyb se stálou velikostí obvodové rychlosti.';
+  $('other-mode').textContent=mode==='u'?'Přejít na rovnoměrně zrychlený pohyb ↓':'Zpět na rovnoměrný pohyb';
+  $('task-mode').textContent=C.names[mode];$('auto').setAttribute('aria-pressed',state().auto);
+}
+function renderAll(){renderControls();renderPick();renderInputs();renderFormulas();renderData();}
+function switchMode(next,updateHash){
+  if(mode===next)return;
+  mode=next;
+  if(updateHash)history.replaceState(null,'',location.pathname+location.search+(mode==='a'?'#zrychleny':''));
+  if(!state().scenario)fresh(true);
+  else{$('solution-details').open=false;$('answer-details').open=false;renderAll();}
+}
+$('generate').onclick=()=>fresh();
+$('uniform').onclick=()=>switchMode('u',true);
+$('accelerated').onclick=()=>switchMode('a',true);
+$('other-mode').onclick=()=>{switchMode(mode==='u'?'a':'u',true);$(mode==='u'?'uniform':'accelerated').focus();};
+window.addEventListener('hashchange',()=>switchMode(location.hash==='#zrychleny'?'a':'u',false));
+$('auto').onclick=()=>{state().auto=!state().auto;renderControls();};
+$('pick').addEventListener('change',ev=>{
+  const k=ev.target.value,s=state();s.auto=false;
+  if(ev.target.checked){s.known.push(k);if(!s.inputs[k]){if(s.manual)s.inputs[k]={value:'',u:unit(k)};else defaultEntry(k);}}else s.known=s.known.filter(x=>x!==k);
+  renderControls();renderInputs();renderData();
+});
+$('complete').onclick=()=>{
+  const s=state();s.auto=false;const gap=stagedInfo().gap;s.known.push(...gap);
+  for(const k of gap){
+    if(s.manual)s.inputs[k]={value:'',u:unit(k)};else defaultEntry(k);
+  }
+  renderAll();
+};
+$('known-values').addEventListener('input',ev=>{
+  const {key:k}=ev.target.dataset;if(!k||ev.target.tagName!=='INPUT')return;
+  state().inputs[k].value=ev.target.value;state().manual=true;renderData();
+});
+$('known-values').addEventListener('change',ev=>{
+  const {key:k}=ev.target.dataset;if(!k||ev.target.tagName!=='SELECT')return;
+  const ent=state().inputs[k], old=readNumber(ent.value), u=ev.target.value;
+  if(Number.isFinite(old)){ent.value=text(old*units(k)[ent.u]/units(k)[u],8);$('in-'+k).value=ent.value;}
+  ent.u=u;renderData();
+});
+$('answer-fields').addEventListener('input',ev=>{const k=ev.target.dataset.key;if(k){state().answers[k]=ev.target.value;$('result-'+k).hidden=true;$('feedback').textContent='';}});
+$('check').onclick=()=>{
+  const s=state();if(!s.current)return;
+  let count=0,ok=0;
+  for(const k of s.current.actual){
+    const value=(s.answers[k]||'').trim(),el=$('result-'+k);
+    if(!value){el.hidden=true;continue;}
+    const x=readNumber(value),v=s.current.values[k], correct=Number.isFinite(x)&&Math.abs(v-x)<=Math.max(.00005,Math.abs(v)*.005);
+    count++;if(correct)ok++;el.hidden=false;el.className=correct?'success':'error';el.textContent=correct?'Správně.':Number.isFinite(x)?'Zkontroluj postup nebo jednotku.':'Zadej číslo bez jednotky.';
+  }
+  $('feedback').textContent=count?'Správně '+ok+' z '+count+' zadaných odpovědí.':'Zadej alespoň jeden výsledek.';
+};
+fresh(true);
+})();
+</script></body></html>
