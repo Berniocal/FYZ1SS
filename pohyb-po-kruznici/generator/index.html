@@ -8,11 +8,11 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,sans-serif}header{background:#173b59;color:#fff;padding:22px max(16px,calc((100vw - 1060px)/2)) 33px}header p{margin:6px 0 0;color:#d6e7f3}header a{color:#e1f3ff}h1{font-size:clamp(28px,5vw,43px);line-height:1.13;margin:13px 0 0}
 a{color:var(--blue)}main{max-width:1092px;margin:0 auto;padding:16px}h2,h3{line-height:1.25}h2{font-size:1.37rem;margin:0 0 12px}h3{font-size:1.13rem;margin:0 0 8px}p{margin:0 0 10px}.muted{color:var(--sub)}
 .layout{display:grid;grid-template-columns:minmax(305px,365px) minmax(0,1fr);gap:15px;align-items:start}.stack{display:grid;gap:14px;min-width:0}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #142c4e0b}
-.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}button{font:inherit;line-height:1.25;font-weight:650;cursor:pointer;background:var(--soft);border:1px solid var(--line);color:var(--blue);min-height:42px;padding:8px 12px;border-radius:8px}button.primary,button[aria-pressed=true]{background:#17648d;color:#fff;border-color:#17648d}button:disabled{opacity:.52;cursor:not-allowed}.small{font-size:.875rem}
-fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700}fieldset p{font-size:.91rem;margin:4px 0 7px}.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.pick label{display:flex;align-items:center;gap:5px;line-height:1.15;min-height:45px;padding:5px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:.81rem}.pick label .symbol{font-weight:700;min-width:21px;font-family:Georgia,serif;font-size:.99rem}.pick input{width:17px;height:17px;flex:none;margin:0 0 0 2px;accent-color:#17648d}.pick label:has(input:checked){background:var(--soft);border-color:var(--blue)}.pick label[data-computed=true]{box-shadow:inset 0 -2px var(--ok)}
-.status{background:var(--soft);padding:9px 10px;border-radius:8px;margin:10px 0 0;font-size:.9rem}.status p:last-child{margin-bottom:0}.success{color:var(--ok)}.error{color:var(--warn)}
-.value{display:grid;grid-template-columns:minmax(76px,1fr) minmax(90px,130px) minmax(65px,94px);gap:7px;align-items:center;margin:5px 0;font-size:.89rem}.value label{line-height:1.2}.value input,.value select{font:inherit;width:100%;min-width:0;min-height:38px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px}.value input[aria-invalid=true]{border-color:var(--warn)}.badge{background:var(--soft);color:var(--blue);font-size:.82rem;font-weight:650;border-radius:5px;padding:3px 7px;display:inline-block;margin-bottom:8px}.given{margin:10px 0;padding-left:22px}.given li{margin:3px 0}.question{font-weight:600}.question span{font-weight:400}.answer-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(65px,112px) 57px;gap:7px;align-items:center;margin:5px 0}.answer-row input{min-height:38px;min-width:0;width:100%;font:inherit;padding:5px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}.answer-row small{grid-column:1/-1}.answer-row label{font-size:.91rem}
-summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[open] summary{margin-bottom:9px}.step{border-left:3px solid var(--blue);padding:7px 10px;margin:10px 0;background:var(--soft);border-radius:0 7px 7px 0;overflow-wrap:anywhere}.step p{margin:2px 0}.equation{display:block;max-width:100%;overflow-x:auto;padding:3px 0}.equation mjx-container[display=true]{margin:5px 0!important;text-align:left!important}.formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.formula-grid div{background:var(--soft);padding:6px 9px;border-radius:7px}.sources{font-size:.85rem;margin:14px 0}.sources ul{padding-left:22px}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}button{font:inherit;line-height:1.25;font-weight:650;cursor:pointer;background:var(--soft);border:1px solid var(--line);color:var(--blue);min-height:42px;padding:8px 12px;border-radius:8px}button.primary,button[aria-pressed=true]{background:#17648d;color:#fff;border-color:#17648d}button:disabled{opacity:.52;cursor:not-allowed} .auto-option{font-size:.875rem;display:inline-flex;align-items:center;gap:3px;cursor:pointer}.auto-option input{accent-color:#17648d}#manual{margin-top:13px}#problem-note:empty{display:none}.small{font-size:.875rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0;font-weight:700}fieldset p{font-size:.91rem;margin:4px 0 7px}.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.pick label{display:flex;align-items:center;gap:5px;line-height:1.15;min-height:45px;padding:5px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:.81rem}.pick label .symbol{font-weight:700;min-width:21px;font-family:Georgia,serif;font-size:.99rem}.pick input{width:17px;height:17px;flex:none;margin:0 0 0 2px;accent-color:#17648d}.pick label:has(input:checked){background:var(--soft);border-color:var(--blue)}.pick label[data-computed=true]{color:var(--sub);opacity:.63;background:var(--soft);cursor:not-allowed}.pick label[data-computed=true] input{cursor:not-allowed}
+.success{color:var(--ok)}.error{color:var(--warn)}
+.value{display:grid;grid-template-columns:minmax(76px,1fr) minmax(90px,130px) minmax(65px,94px);gap:7px;align-items:center;margin:5px 0;font-size:.89rem}.value label{line-height:1.2}.value input,.value select{font:inherit;width:100%;min-width:0;min-height:38px;padding:5px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px}.value input[aria-invalid=true]{border-color:var(--warn)}.answer-row{display:grid;grid-template-columns:minmax(95px,1fr) minmax(65px,112px) 57px;gap:7px;align-items:center;margin:5px 0}.answer-row input{min-height:38px;min-width:0;width:100%;font:inherit;padding:5px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}.answer-row small{grid-column:1/-1}.answer-row label{font-size:.91rem}
+summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[open] summary{margin-bottom:9px}.step{border-left:3px solid var(--blue);padding:7px 10px;margin:10px 0;background:var(--soft);border-radius:0 7px 7px 0;overflow-wrap:anywhere}.step p{margin:2px 0}.equation{display:block;max-width:100%;overflow-x:auto;padding:3px 0}.equation mjx-container[display=true]{margin:5px 0!important;text-align:left!important}.formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.formula-grid div{background:var(--soft);padding:6px 9px;border-radius:7px}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}
 @media(max-width:735px){.layout{grid-template-columns:minmax(0,1fr)}.panel{padding:13px}}@media(max-width:390px){main{padding:10px}.panel{padding:11px}.formula-grid{grid-template-columns:minmax(0,1fr)}.modes button{width:100%}}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
@@ -27,31 +27,19 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 </nav>
 <div class="layout">
 <aside class="panel" aria-labelledby="setting-title">
-<h2 id="setting-title">Nastavení</h2>
-<p id="mode-note" class="muted small"></p>
-<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><button id="auto" type="button" aria-pressed="true">Náhodná sada známých</button></div>
-<fieldset><legend>Které veličiny budou zadané?</legend>
-<p class="muted">Zaškrtni známé. Zeleně podtržené veličiny půjdou dopočítat.</p><div id="pick" class="pick"></div></fieldset>
-<div id="status" class="status" role="status" aria-live="polite"></div>
-<div class="actions"><button id="complete" type="button">Doplnit minimum pro všechny</button></div>
+<h2 id="setting-title">Známé veličiny</h2>
+<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label></div>
+<fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>
 <details id="manual"><summary>Zadat vlastní hodnoty</summary><p class="muted small">Uprav hodnoty zaškrtnutých veličin. Zadání a řešení se přepočítají.</p><div id="known-values"></div></details>
 </aside>
 <div class="stack">
 <section class="panel" id="exercise" aria-labelledby="task-title">
-<span class="badge" id="task-mode"></span><h2 id="task-title">Zadání</h2>
-<div id="problem"></div><div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat zadané odpovědi</button></div><p id="feedback" aria-live="polite"></p></details></div>
+<h2 id="task-title">Zadání</h2>
+<div id="problem"></div><p id="problem-note" class="muted small" role="status"></p><div id="answer-box" hidden><details id="answer-details"><summary>Zadat a zkontrolovat výsledky</summary><div id="answer-fields"></div><div class="actions"><button id="check" type="button">Zkontrolovat zadané odpovědi</button></div><p id="feedback" aria-live="polite"></p></details></div>
 </section>
-<section class="panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
+<section class="panel" id="solution-panel" aria-label="Řešení"><details id="solution-details"><summary>Ukázat postup řešení</summary><div id="solution"></div></details></section>
 <section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><p id="formula-info" class="muted small"></p><div id="formula-list" class="formula-grid"></div></section>
 </div></div>
-<div class="actions"><button id="other-mode" type="button"></button></div>
-<details class="sources muted"><summary>Inspirace a rozměry</summary><ul>
-<li><a href="https://www.gyoa.cz/data/cf3/000173_000241.pdf">Gymnázium a OA Orlová: příklady z kinematiky</a></li>
-<li><a href="https://www.spszengrova.cz/wp-content/uploads/2020/04/FYZ_1_Kinematika-II_UT-PL.pdf#page=8">SPŠ Zengrova: pracovní list k pohybu po kružnici</a></li>
-<li><a href="https://www.fs.cvut.cz/content/files/12102/2025/Teoreticka_cviceni_z_Fyziky_I_a_II-4.pdf#page=32">ČVUT: cvičení z kinematiky a otáčení</a></li>
-<li><a href="https://media3.bosch-home.com/Documents/specsheet/cs-CZ/WGE03200BY.pdf#page=2">Bosch: rozsah otáček při odstřeďování</a></li>
-<li><a href="https://docs.audio-technica.com/us/at_lp60x_um_162501370_v2_en_web_190502.pdf#page=12">Audio-Technica: běžné rychlosti gramofonu</a></li>
-</ul></details>
 </main><script>const Circles=(()=>{
   const P=2*Math.PI;
   const meta={
@@ -136,25 +124,86 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
   return {meta,model,names,order,basis,analyze,determined,complete,presets,scenes,generate,near,evaluate};
 })();
 if(typeof module!=='undefined')module.exports=Circles;
-</script><script>(()=>{
+</script><script>const NumberSets=(()=>{
+  const C=Circles;
+  const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},
+    p:{rad:1,'°':Math.PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
+    a:{'m/s²':1,'cm/s²':.01},e:{'rad/s²':1,'°/s²':Math.PI/180},w:{'rad/s':1,'°/s':Math.PI/180}};
+  const units=k=>alt[k]||{[C.meta[k][2]]:1};
+  const text=x=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:2,useGrouping:false}).format(x);
+  const preferred={r:['m','cm'],s:['m','cm'],t:['s'],v:['m/s','km/h'],p:['°','rad'],f:['ot/min','Hz'],T:['s'],a:['m/s²','cm/s²'],d:['m/s²','cm/s²'],e:['rad/s²','°/s²'],w:['rad/s','°/s']};
+  function candidates(k,scenario,base){
+    const ulist=[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(Boolean))];
+    const results=[];
+    ulist.forEach((unit,index)=>{
+      const factor=units(k)[unit],x=base/factor;
+      const steps=x>=100?[100,50,20,10,5,1]:x>=20?[10,5,2,1,.5]:x>=5?[5,2,1,.5,.1]:x>=1?[1,.5,.2,.1,.01]:[.5,.25,.2,.1,.05,.02,.01];
+      const seen=new Set();
+      for(const step of steps){
+        const q=+(Math.round(x/step)*step).toFixed(2),r=q*factor;
+        if(!q||seen.has(q)||Math.abs(r/base-1)>.14)continue;
+        seen.add(q);
+        const places=text(q).split(',')[1]?.length||0;
+        const score=.24*places+.23*index+3*Math.abs(r/base-1)+(q>999?.15:0)+(q<.1?.23:0)+(q>=10&&q%5===0?-.12:0);
+        results.push({u:unit,value:text(q),base:r,score});
+      }
+    });
+    return results.sort((a,b)=>a.score-b.score).slice(0,5);
+  }
+  function fit(m,i,row,keys){
+    const {scenario,values}=C.generate(m,i,row);
+    const choices=keys.map(k=>[k,candidates(k,scenario,values[k])]);
+    if(choices.some(([,x])=>!x.length))return null;
+    const completion=C.complete(m,keys).filter(k=>!keys.includes(k));
+    const expand=C.basis(m,[...keys,...completion]),core=['r','w','t'];
+    const extra=Object.fromEntries(completion.map(k=>[k,values[k]]));
+    const result={entries:{},best:Infinity};
+    const walk=(n,selection,given,score)=>{
+      if(score>=result.best)return;
+      if(n===choices.length){
+        const plain={...given,...extra}, error=core.map(k=>Math.abs(Math.log(C.evaluate(expand(k),plain)/values[k])));
+        const max=Math.max(...error);
+        if(max>.24||(scenario.title.includes('Gramofon')&&error[1]>.05))return;
+        const finalScore=score+.75*max;
+        if(finalScore<result.best){result.best=finalScore;result.entries={...selection};}
+        return;
+      }
+      const [k,options]=choices[n];
+      for(const e of options){selection[k]=e;given[k]=e.base;walk(n+1,selection,given,score+e.score);}
+    };
+    walk(0,{}, {},0);
+    return Number.isFinite(result.best)?{scenario,inputs:result.entries}:null;
+  }
+  function choose(m,first,row,keys){
+    for(const i of [first,...C.scenes.map((_,n)=>n).filter(n=>n!==first)])if(C.scenes[i][m]){
+      const len=C.scenes[i].rows.length;
+      for(let j=0;j<len;j++){
+        const at=(row+j)%len,solution=fit(m,i,at,keys);
+        if(solution)return {...solution,i,row:at};
+      }
+    }
+    return null;
+  }
+  return {units,choose};
+})();
+</script>
+<script>(()=>{
 'use strict';
 const C=Circles, $=id=>document.getElementById(id), raw=String.raw, pi=Math.PI;
 const IDs={r:'r',t:'t',v:'v',s:'s',w:'ω',p:'φ',f:'f',T:'T',d:'a<sub>d</sub>',n:'N',e:'ε',a:'a<sub>t</sub>'};
 const pickOrder=['r','t','v','s','w','p','f','T','d','n','e','a'];
-const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},p:{rad:1,'°':pi/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60}};
-const units=k=>alt[k]||{[C.meta[k][2]]:1}, sym=k=>C.meta[k][1], label=k=>C.meta[k][0], unit=k=>C.meta[k][2];
+const units=NumberSets.units, sym=k=>C.meta[k][1], label=k=>C.meta[k][0], unit=k=>C.meta[k][2];
 const text=(x,d=5)=>Number.isFinite(x)?new Intl.NumberFormat('cs-CZ',{maximumSignificantDigits:d,useGrouping:false}).format(x):'–';
 const tex=(x,d=6)=>text(x,d).replace(',','{,}').replace(/^-/,'-');
 function U(u){return {'m/s':raw`\mathrm{m\,s^{-1}}`,'m/s²':raw`\mathrm{m\,s^{-2}}`,'rad/s':raw`\mathrm{rad\,s^{-1}}`,'rad/s²':raw`\mathrm{rad\,s^{-2}}`,'km/h':raw`\mathrm{km\,h^{-1}}`,'ot/min':raw`\mathrm{ot\,min^{-1}}`,'°':raw`{}^\circ`}[u]||raw`\mathrm{${u}}`;}
 const eq=s=>'<div class="equation">\\['+s+'\\]</div>';
-const inline=s=>'\\('+s+'\\)';
 const variable=k=>'<span class="symbol" aria-hidden="true">'+IDs[k]+'</span>';
 const settings={u:{known:['v','t'],auto:true,sequence:0},a:{known:['f','t','r'],auto:true,sequence:0}};
 let mode=location.hash==='#zrychleny'?'a':'u', jobs=Promise.resolve();
 const state=()=>settings[mode];
 function typeset(){
   if(!window.MathJax?.typesetPromise)return;
-  jobs=jobs.catch(()=>{}).then(()=>MathJax.startup.promise).then(()=>MathJax.typesetPromise([$('problem'),$('solution'),$('formula-list')])).catch(()=>{});
+  jobs=jobs.catch(()=>{}).then(()=>MathJax.startup.promise).then(()=>MathJax.typesetPromise([$('solution'),$('formula-list')])).catch(()=>{});
 }
 function replace(id,html){const e=$(id);window.MathJax?.typesetClear?.([e]);e.innerHTML=html;}
 window.addEventListener('load',typeset);
@@ -167,29 +216,25 @@ function fresh(first=false){
   const s=state(), valid=C.scenes.map((o,i)=>o[mode]?i:-1).filter(i=>i!==-1);
   if(!s.deck?.length){s.deck=shuffled(valid); if(s.deck[0]===s.last)s.deck.push(s.deck.shift());}
   const i=s.deck.shift(), row=Math.floor(Math.random()*C.scenes[i].rows.length);
-  s.last=i; Object.assign(s,C.generate(mode,i,row)); s.manual=false;s.inputs={};s.answers={};
+  s.i=i;s.row=row;s.manual=false;s.inputs={};s.answers={};
   if(s.auto&&!first){
     if(!s.presets?.length)s.presets=shuffled(C.presets[mode]);
     s.known=[...s.presets.shift()];
   }
-  for(const k of s.known)defaultEntry(k);
+  fitInputs();s.last=s.i;
   $('solution-details').open=false;$('answer-details').open=false;
   renderAll();
 }
-function defaultEntry(k){
-  const s=state(),u=s.scenario.opts[k]||unit(k);
-  const x=s.values[k]/units(k)[u];
-  s.inputs[k]={u,value:text(x,5)};
+function fitInputs(){
+  const s=state(), fit=NumberSets.choose(mode,s.i,s.row,s.known);
+  if(fit)Object.assign(s,fit);
+  else{s.scenario=C.scenes[s.i];s.inputs=Object.fromEntries(s.known.map(k=>[k,{value:'',u:unit(k)}]));}
 }
 function readNumber(x){
   const s=x.trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
   return /^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)?Number(s):NaN;
 }
 function list(xs){return xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' a '+xs.at(-1);}
-function stagedInfo(){
-  const s=state(), keys=s.known, want=C.determined(mode,keys), gap=C.complete(mode,keys).filter(k=>!keys.includes(k));
-  return {want,gap};
-}
 function renderPick(){
   $('pick').innerHTML=pickOrder.filter(k=>k in C.model[mode]).map(k=>'<label data-k="'+k+'"><input type="checkbox" value="'+k+'" '+(state().known.includes(k)?'checked':'')+'>'+variable(k)+'<span>'+named(k)+'</span></label>').join('');
 }
@@ -280,13 +325,36 @@ function steps(given,wants,values){
   }
   return out.join('');
 }
+const cases={v:'obvodovou rychlost',w:'úhlovou rychlost',p:'úhlovou dráhu',s:'dráhu po oblouku',f:'frekvenci',T:'periodu',e:'úhlové zrychlení',a:'tečné zrychlení',d:'dostředivé zrychlení',r:'poloměr dráhy',t:'dobu pohybu',n:'počet otáček'};
+function target(k){
+  if(mode==='a')return {f:'konečnou frekvenci',T:'okamžitou periodu na konci',v:'konečnou obvodovou rychlost',w:'konečnou úhlovou rychlost',d:'dostředivé zrychlení na konci'}[k]||cases[k];
+  return cases[k];
+}
+function phrase(entry){
+  const n=readNumber(entry.value), x=text(n,9),u=entry.u;
+  if(u==='°')return x+'°';
+  if(u==='ot/min'||u==='ot.'){
+    const word=n===1?'otáčku':!Number.isInteger(n)?'otáčky':n>=2&&n<=4?'otáčky':'otáček';
+    return x+' '+word+(u==='ot/min'?' za minutu':'');
+  }
+  return x+' '+u;
+}
+function givenSentence(k,entry){
+  const x=phrase(entry),atEnd=mode==='a', end=atEnd?' na konci sledovaného úseku':'';
+  return {r:'Poloměr dráhy je '+x,t:'Pohyb sledujeme po dobu '+x,v:'Obvodová rychlost'+end+' je '+x,s:'Po oblouku urazí '+x,
+    w:'Úhlová rychlost'+end+' je '+x,p:'Za tu dobu opíše úhel '+x,
+    f:entry.u==='ot/min'?(atEnd?'Na konci úseku odpovídá rychlost tempu '+x:'Za minutu se otočí '+phrase({...entry,u:'ot.'})):'Frekvence'+end+' je '+x,
+    T:atEnd?'Okamžitá perioda na konci úseku je '+x:'Jedna otáčka trvá '+x,
+    d:'Dostředivé zrychlení'+end+' je '+x,n:'Za sledovanou dobu vykoná '+x,e:'Úhlové zrychlení je '+x,a:'Tečné zrychlení je '+x}[k]+'.';
+}
 function renderData(resetAnswers=true){
-  const s=state(),{want,gap}=stagedInfo();
-  for(const el of $('pick').querySelectorAll('label'))el.dataset.computed=String(want.includes(el.dataset.k));
-  const status=want.length?
-    '<p class="success"><strong>Lze dopočítat:</strong> '+list(want.map(named))+'.</p>':'<p>Z této kombinace zatím nelze určit žádnou další veličinu.</p>';
-  $('status').innerHTML=status+(gap.length?'<p><strong>Pro výpočet všech přidej například:</strong> '+list(gap.map(named))+'.</p>':'<p>Údaje stačí k určení všech ostatních veličin.</p>');
-  $('complete').disabled=!gap.length;
+  const s=state(),want=C.determined(mode,s.known);
+  for(const el of $('pick').querySelectorAll('label')){
+    const computed=want.includes(el.dataset.k);
+    el.querySelector('input').disabled=computed;
+    el.dataset.computed=String(computed);
+    if(computed)el.title='Tato veličina se vypočítá.';else el.removeAttribute('title');
+  }
   const given={},invalidInput=[];
   for(const k of s.known){
     const ent=s.inputs[k], base=readNumber(ent.value)*units(k)[ent.u],ok=Number.isFinite(base)&&base>0&&base<1e15&&base>1e-15;
@@ -296,19 +364,12 @@ function renderData(resetAnswers=true){
   const analysis=invalidInput.length?null:C.analyze(mode,given);
   const actual=want.filter(k=>k in (analysis?.values||{}));
   const usable=analysis&&!analysis.invalid.length&&actual.length===want.length&&actual.length>0;
-  let story=s.manual?'Vlastní zadání':s.scenario.title;
-  let html='<h3>'+story+'</h3>';
-  if(!s.manual)html+='<p>'+s.scenario[mode]+'</p>';
-  else if(mode==='a')html+='<p>Pohyb začíná z klidu a úhlové zrychlení je konstantní.</p>';
-  if(s.known.length)html+='<ul class="given">'+s.known.map(k=>{
-    const x=s.inputs[k], valid=!(invalidInput.includes(k));
-    return '<li>'+named(k)+': '+(valid?inline(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)):'<span class="error">chybí platná hodnota</span>')+'</li>';
-  }).join('')+'</ul>';
-  if(want.length)html+='<p class="question">Vypočítej: <span>'+list(want.map(named))+'.</span></p>';
-  if(invalidInput.length)html+='<p class="error">Zadej kladné konečné hodnoty v obvyklém rozsahu.</p>';
-  else if(analysis?.invalid.length)html+='<p class="error">Zadané údaje si odporují: '+list(analysis.invalid.map(named))+'. Zkontroluj čísla a jednotky.</p>';
-  else if(!want.length)html+='<p class="muted small">Vyber jinou kombinaci známých nebo doplň další údaj.</p>';
-  replace('problem',html);
+  const story=s.manual?(mode==='a'?'Těleso se rozbíhá z klidu se stálým úhlovým zrychlením.':'Těleso se pohybuje po kružnici stálou rychlostí.'):s.scenario[mode];
+  const sentences=[story,...s.known.filter(k=>!invalidInput.includes(k)).map(k=>givenSentence(k,s.inputs[k]))];
+  if(usable)sentences.push(want.length===1&&want[0]==='s'?'Jakou dráhu po oblouku urazí?':'Vypočítej '+list(want.map(target))+'.');
+  replace('problem','<p>'+sentences.join(' ')+'</p>');
+  $('problem-note').textContent=invalidInput.length?'Doplň platné kladné hodnoty.':analysis?.invalid.length?'Zkontroluj zadané hodnoty a jednotky.':!want.length?'Přidej známou veličinu.':'';
+  $('solution-panel').hidden=!usable;
   if(usable){
     const conversions=s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>{
       const x=s.inputs[k];return eq(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)+raw`\;\approx\;`+tex(given[k],8)+raw`\;`+U(unit(k)));
@@ -327,9 +388,7 @@ function renderData(resetAnswers=true){
 }
 function renderControls(){
   $('uniform').setAttribute('aria-pressed',mode==='u');$('accelerated').setAttribute('aria-pressed',mode==='a');
-  $('mode-note').textContent=mode==='a'?'Rozběh z klidu se stálým úhlovým zrychlením.':'Pohyb se stálou velikostí obvodové rychlosti.';
-  $('other-mode').textContent=mode==='u'?'Přejít na rovnoměrně zrychlený pohyb ↓':'Zpět na rovnoměrný pohyb';
-  $('task-mode').textContent=C.names[mode];$('auto').setAttribute('aria-pressed',state().auto);
+  $('auto').checked=state().auto;
 }
 function renderAll(){renderControls();renderPick();renderInputs();renderFormulas();renderData();}
 function switchMode(next,updateHash){
@@ -342,21 +401,17 @@ function switchMode(next,updateHash){
 $('generate').onclick=()=>fresh();
 $('uniform').onclick=()=>switchMode('u',true);
 $('accelerated').onclick=()=>switchMode('a',true);
-$('other-mode').onclick=()=>{switchMode(mode==='u'?'a':'u',true);$(mode==='u'?'uniform':'accelerated').focus();};
 window.addEventListener('hashchange',()=>switchMode(location.hash==='#zrychleny'?'a':'u',false));
-$('auto').onclick=()=>{state().auto=!state().auto;renderControls();};
+$('auto').onchange=ev=>{state().auto=ev.target.checked;};
 $('pick').addEventListener('change',ev=>{
-  const k=ev.target.value,s=state();s.auto=false;
-  if(ev.target.checked){s.known.push(k);if(!s.inputs[k]){if(s.manual)s.inputs[k]={value:'',u:unit(k)};else defaultEntry(k);}}else s.known=s.known.filter(x=>x!==k);
+  const k=ev.target.value,s=state(),selected=ev.target.checked;
+  if(selected&&C.determined(mode,s.known).includes(k)){ev.target.checked=false;return;}
+  s.auto=false;
+  if(selected){s.known.push(k);if(s.manual&&!s.inputs[k])s.inputs[k]={value:'',u:unit(k)};}
+  else s.known=s.known.filter(x=>x!==k);
+  if(!s.manual)fitInputs();
   renderControls();renderInputs();renderData();
 });
-$('complete').onclick=()=>{
-  const s=state();s.auto=false;const gap=stagedInfo().gap;s.known.push(...gap);
-  for(const k of gap){
-    if(s.manual)s.inputs[k]={value:'',u:unit(k)};else defaultEntry(k);
-  }
-  renderAll();
-};
 $('known-values').addEventListener('input',ev=>{
   const {key:k}=ev.target.dataset;if(!k||ev.target.tagName!=='INPUT')return;
   state().inputs[k].value=ev.target.value;state().manual=true;renderData();
