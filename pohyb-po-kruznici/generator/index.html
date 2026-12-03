@@ -424,6 +424,15 @@ function halfUp(x,places){
   const scale=10**places,z=x*scale;
   return Math.round(z+Math.min(.000001,Math.abs(z)*4*Number.EPSILON))/scale;
 }
+function exactDisplay(x,y){
+  return Math.abs(x-y)<=Number.EPSILON*32*Math.max(Math.abs(x),Math.abs(y),Number.MIN_VALUE);
+}
+function displayPrecision(x,y,digits,intermediate){
+  const exact=exactDisplay(x,y);
+  let str=fixed(y,digits);
+  if(intermediate&&exact&&str.includes(','))str=str.replace(/0+$/,'').replace(/,$/,'');
+  return {value:y,exact,tex:str.replace(',','{,}')};
+}
 function rounded(x,intermediate=false){
   const exp=x>0?Math.floor(Math.log10(x)+1e-12):0;
   let digits=Math.max(intermediate?3:1,(intermediate?3:1)-exp);
@@ -432,10 +441,11 @@ function rounded(x,intermediate=false){
     const mantissa=halfUp(x/10**exp,sig-1);
     const e=mantissa>=10?exp+1:exp;
     const a=mantissa>=10?1:mantissa;
-    return {value:a*10**e,tex:fixed(a,sig-1).replace(',','{,}')+'\\cdot10^{'+e+'}'};
+    const value=a*10**e, precision=displayPrecision(x/10**e,a,sig-1,intermediate);
+    return {value,exact:precision.exact,tex:precision.tex+'\\cdot10^{'+e+'}'};
   }
   const y=halfUp(x,digits);
-  return {value:y,tex:fixed(y,digits).replace(',','{,}')};
+  return displayPrecision(x,y,digits,intermediate);
 }
 const relationRow=r=>[[r[0],1],...r[1].map(([k,p])=>[k,-p])];
 const tiny=x=>Math.abs(x)<1e-8;
@@ -605,7 +615,8 @@ function renderSolutionBlock(k,step,lines,answer,known,given,usedLater){
   const compact=' <p class="derivation-step">Vyjádříme hledanou veličinu.</p>'+eq(s+'='+f);
   const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+'='+f+'\\quad\\Rightarrow\\quad '+s+'\\doteq '+numericRhs(step,known,new Set(Object.keys(given)))+units);
   const output=exact||eq(s+(C.near(answer,display.value,1e-10)?'=':'\\doteq ')+display.tex+units);
-  const extra=usedLater?'<p class="derivation-step">Pro další výpočet zapíšeme mezivýsledek přesněji.</p>'+eq(s+'\\doteq '+rounded(answer,true).tex+units):'';
+  const middle=usedLater?rounded(answer,true):null;
+  const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek přesněji.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
   return '<div class="step"><p><strong>'+named(k)+'</strong></p>'+(solutionDetail?expanded:compact)+calc+output+extra+'</div>';
 }
 let solutionMode='sequential',solutionDetail=true,solutionState=null;
