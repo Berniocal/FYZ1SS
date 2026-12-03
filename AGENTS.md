@@ -5,7 +5,7 @@ Použij při tvorbě nebo úpravě výukových generátorů Jana Bernarda. Nejpr
 ## Zadání
 - Jeden souvislý český odstavec, klidně několik vět. Kontext, číselné údaje i otázka patří přímo do textu. Nepřidávej odrážky se známými, seznam značek ani zápis typu „a = …“.
 - Střídej různé věrohodné situace, ne jen čísla ve stejné šabloně. Inspiruj se českými učebními příklady, ale texty piš vlastní. Řád čísel a jednotky ověř podle situace.
-- Vybírej ze školních hodnot: celá čísla, půlky a krátká desetinná čísla, zpravidla nejvýš dvě místa. Raději zvol přirozenější jednotku nebo nový scénář než řetězec desetinných míst. Z čísel zveřejněných v zadání musí řešení skutečně vycházet.
+- Vybírej zadaná čísla i podle skutečných výsledků. Střídej řády a obtížnost; 1, 2 nebo 0,5 mají vyjít jen někdy. Vhodná jsou celá čísla, desetiny i jednoduché zlomky (pětiny, čtvrtiny, osminy, dvacetiny; např. 0,75, 0,125, 0,35) a přehledné dvou- i tříciferné desetinné části. Přirozené výsledky s π ukaž přesně i přibližně. Výsledek nevylepšuj pouhým hrubým zaokrouhlením; musí vycházet z hodnot skutečně uvedených v zadání.
 - Vstupní údaje mají být fyzikálně přiměřené. Například 18 km/h a 4 s na cyklostezce, 45 otáček za minutu u singlu, stovky otáček za minutu při odstřeďování.
 
 ## Výběr veličin

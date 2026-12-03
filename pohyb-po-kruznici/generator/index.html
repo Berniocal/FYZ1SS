@@ -106,12 +106,12 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
   const scene=(title,u,a,rows,opts={})=>({title,u,a,rows,opts});
   const scenes=[
     scene('Kolotoč na pouti','Na pouti se už kolotoč točí stálým tempem. Sleduj jedno sedadlo.','Obsluha spustí kolotoč. Sedadlo se z klidu rozjíždí a kolotoč prvních několik sekund zrychluje rovnoměrně.',[[2.4,6,8],[2.8,7.5,12],[3.2,5,10],[3,6,15]],{r:'m',f:'ot/min'}),
-    scene('Značka na plášti kola','Klára zvedla zadní kolo bicyklu do stojanu. Kolo se chvíli točí rovnoměrně; sleduj bílou značku na plášti vzhledem k ose kola.','Klára ve stojanu roztočí zadní kolo z klidu. Po dobu rozběhu ber jeho úhlové zrychlení jako konstantní. Sleduj bílou značku na plášti vzhledem k ose kola.',[[.32,120,4],[.34,150,6],[.35,180,5],[.36,120,8]],{r:'cm',f:'ot/min'}),
+    scene('Značka na plášti kola','Klára zvedla zadní kolo bicyklu do stojanu. Kolo se chvíli točí rovnoměrně; sleduj bílou značku na plášti vzhledem k ose kola.','Klára ve stojanu roztočí zadní kolo z klidu. Po dobu rozběhu ber jeho úhlové zrychlení jako konstantní. Sleduj bílou značku na plášti vzhledem k ose kola.',[[.32,120,4],[.34,150,6.25],[.35,180,5],[.36,120,8]],{r:'cm',f:'ot/min'}),
     scene('Gramofon u dědy','Děda si pustil oblíbený singl. Sleduj rysku na desce poté, co se rychlost ustálí.','Děda pustí gramofon. Sleduj rysku na desce od stisknutí tlačítka. Krátký rozběh z klidu považuj za rovnoměrně zrychlený.',[[.065,45,2],[.07,45,4],[.075,45,3],[.08,45,5]],{r:'cm',f:'ot/min'}),
     scene('Buben pračky','Při odstřeďování už pračka drží stejné otáčky. Sleduj jednu dírku v bubnu.','Pračka má buben v klidu a začne roztáčet prádlo před odstřeďováním. Pro sledovaný úsek ber úhlové zrychlení jako konstantní a sleduj jednu dírku v bubnu.',[[.22,600,12],[.24,800,16],[.25,1000,20],[.23,1200,24]],{r:'cm',f:'ot/min'}),
-    scene('Zatáčka na cyklostezce','Cyklista projíždí obloukem cyklostezky a drží stejnou rychlost.','',[[14,7.2,3],[18,6,4],[22,4.5,4],[25,4,5]],{r:'m',v:'km/h'}),
+    scene('Zatáčka na cyklostezce','Cyklista projíždí obloukem cyklostezky a drží stejnou rychlost.','',[[14,4.2,3],[18,3.8,4],[22,3,4],[25,2.7,6.25]],{r:'m',v:'km/h'}),
     scene('Bruslařka na ledě','Ema objíždí na ledě kužely rozestavené do kruhu stálou rychlostí.','Ema se rozjíždí z klidu po kružnici vyznačené kužely. V tomto úseku její rychlost roste o stejnou hodnotu za každou sekundu.',[[10,3.6,4],[12,3,5],[14,2.4,6],[16,2.25,5]],{r:'m',v:'km/h'}),
-    scene('Hrnčířský kruh','Keramický kruh běží rovnoměrně. Sleduj kapku zaschlé hlíny na jeho otáčející se desce.','Při keramice se kruh rozbíhá z klidu. Po dobu rozběhu považuj úhlové zrychlení za stálé. Sleduj kapku zaschlé hlíny na desce.',[[.11,60,4],[.12,75,5],[.13,90,6],[.14,120,8]],{r:'cm',f:'ot/min'}),
+    scene('Hrnčířský kruh','Keramický kruh běží rovnoměrně. Sleduj kapku zaschlé hlíny na jeho otáčející se desce.','Při keramice se kruh rozbíhá z klidu. Po dobu rozběhu považuj úhlové zrychlení za stálé. Sleduj kapku zaschlé hlíny na desce.',[[.11,60,4],[.12,75,5],[.125,90,6],[.14,120,8]],{r:'cm',f:'ot/min'}),
     scene('Větrná elektrárna','Vítr fouká rovnoměrně a rotor drží stálé otáčky. Sleduj špičku jednoho listu.','',[[34,10,6],[42,12,10],[47,9,12],[52,10,9]],{r:'m',f:'ot/min'}),
     scene('Ruské kolo','Z náměstí pozoruješ jednu kabinu vyhlídkového kola. Kolo se otáčí stálým tempem.','Po nastoupení cestujících se vyhlídkové kolo rozjíždí z klidu. Během rozběhu ber úhlové zrychlení jako konstantní. Sleduj jednu kabinu.',[[14,.75,12],[16,1,15],[18,1.2,20],[20,1,18]],{r:'m',f:'ot/min'}),
     scene('Ventilátor v učebně','V učebně běží stolní ventilátor na stálé otáčky. Sleduj konec jedné lopatky.','Zapneš stolní ventilátor. Pro krátký rozběh z klidu předpokládej konstantní úhlové zrychlení. Sleduj konec lopatky.',[[.13,720,3],[.14,900,4],[.16,1080,6],[.17,1200,5]],{r:'cm',f:'ot/min'})
@@ -126,30 +126,65 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 })();
 if(typeof module!=='undefined')module.exports=Circles;
 </script><script>const NumberSets=(()=>{
-  const C=Circles;
+  const C=Circles, PI=Math.PI;
   const alt={r:{m:1,cm:.01,mm:.001},s:{m:1,cm:.01,km:1000},t:{s:1,min:60},v:{'m/s':1,'km/h':1/3.6},
-    p:{rad:1,'°':Math.PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
-    a:{'m/s²':1,'cm/s²':.01},e:{'rad/s²':1,'°/s²':Math.PI/180},w:{'rad/s':1,'°/s':Math.PI/180}};
+    p:{rad:1,'°':PI/180},f:{Hz:1,'ot/min':1/60},T:{s:1,min:60},d:{'m/s²':1,'cm/s²':.01},
+    a:{'m/s²':1,'cm/s²':.01},e:{'rad/s²':1,'°/s²':PI/180},w:{'rad/s':1,'°/s':PI/180}};
   const units=k=>alt[k]||{[C.meta[k][2]]:1};
-  const text=x=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:2,useGrouping:false}).format(x);
+  const formatter=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:3,useGrouping:false});
+  const text=x=>formatter.format(x);
+  const candidateCache=new Map();
   const preferred={r:['m','cm'],s:['m','cm'],t:['s'],v:['m/s','km/h'],p:['°','rad'],f:['ot/min','Hz'],T:['s'],a:['m/s²','cm/s²'],d:['m/s²','cm/s²'],e:['rad/s²','°/s²'],w:['rad/s','°/s']};
+  const grids=[1,.5,.2,.125,.05,.01,.001];
+  const eps=(a,b)=>Math.abs(a-b)<=1e-10*Math.max(Math.abs(a),Math.abs(b),1e-6);
+  const multiple=(x,step)=>x>0&&eps(x,Math.round(x/step)*step);
+  function cleanCost(x){
+    if(!(x>0))return 2;
+    const i=grids.findIndex(step=>multiple(x,step));
+    return i<0?1.13:[0,.015,.025,.05,.055,.12,.19][i];
+  }
+  function exactPi(x){
+    if(cleanCost(x)<.2)return null;
+    const denominators=[1,2,3,4,5,6,8,10,12,16,20,24];
+    for(const power of [1,-1,2,-2]){
+      const q=x/PI**power;
+      for(const den of denominators){
+        const num=Math.round(q*den);
+        if(num>0&&num<=480&&eps(q,num/den))return {num,den,power};
+      }
+    }
+    return null;
+  }
+  const elementary=x=>[.5,1,2].some(v=>eps(x,v));
+  function outcomeCost(k,x){
+    return Math.min(cleanCost(x),exactPi(x)? .23:1.13)+(elementary(x)? .15:0)+(x<.02?.11:0);
+  }
   function candidates(k,scenario,base){
+    const cacheKey=scenario.title+'|'+k+'|'+base;
+    if(candidateCache.has(cacheKey))return candidateCache.get(cacheKey);
     const ulist=[...new Set([scenario.opts[k],...(preferred[k]||[C.meta[k][2]])].filter(Boolean))];
     const results=[];
     ulist.forEach((unit,index)=>{
       const factor=units(k)[unit],x=base/factor;
-      const steps=x>=100?[100,50,20,10,5,1]:x>=20?[10,5,2,1,.5]:x>=5?[5,2,1,.5,.1]:x>=1?[1,.5,.2,.1,.01]:[.5,.25,.2,.1,.05,.02,.01];
+      const steps=x>=100?[100,50,20,10,5,2,1,.5]:x>=20?[10,5,2,1,.5,.25,.1]:x>=5?[5,2,1,.5,.25,.2,.125,.1,.05]:x>=1?[1,.5,.25,.2,.125,.1,.05,.01]:[.5,.25,.2,.125,.1,.05,.025,.01,.005,.001];
       const seen=new Set();
       for(const step of steps){
-        const q=+(Math.round(x/step)*step).toFixed(2),r=q*factor;
-        if(!q||seen.has(q)||Math.abs(r/base-1)>.14)continue;
-        seen.add(q);
-        const places=text(q).split(',')[1]?.length||0;
-        const score=.24*places+.23*index+3*Math.abs(r/base-1)+(q>999?.15:0)+(q<.1?.23:0)+(q>=10&&q%5===0?-.12:0);
-        results.push({u:unit,value:text(q),base:r,score});
+        const mid=Math.round(x/step);
+        for(const offset of [0,-1,1]){
+          const q=+((mid+offset)*step).toFixed(3),r=q*factor;
+          if(q<=0||seen.has(q)||Math.abs(r/base-1)>.14)continue;
+          seen.add(q);
+          const score=.40*cleanCost(q)+.15*index+1.9*Math.abs(r/base-1)+(q>999?.15:0)+(q<.1?.13:0)+(q>=10&&multiple(q,5)?-.04:0);
+          results.push({u:unit,value:text(q),base:r,score});
+        }
       }
     });
-    return results.sort((a,b)=>a.score-b.score).slice(0,5);
+    let best=results.sort((a,b)=>a.score-b.score).slice(0,8);
+    for(const unit of ulist)if(!best.some(x=>x.u===unit)){
+      const extra=results.find(x=>x.u===unit);if(extra)best.push(extra);
+    }
+    candidateCache.set(cacheKey,best);
+    return best;
   }
   function fit(m,i,row,keys){
     const {scenario,values}=C.generate(m,i,row);
@@ -158,14 +193,18 @@ if(typeof module!=='undefined')module.exports=Circles;
     const completion=C.complete(m,keys).filter(k=>!keys.includes(k));
     const expand=C.basis(m,[...keys,...completion]),core=['r','w','t'];
     const extra=Object.fromEntries(completion.map(k=>[k,values[k]]));
+    const deps=C.basis(m,keys), targets=C.determined(m,keys).map(k=>[k,deps(k)]);
+    const coreForms=core.map(k=>expand(k));
     const result={entries:{},best:Infinity};
     const walk=(n,selection,given,score)=>{
-      if(score>=result.best)return;
       if(n===choices.length){
-        const plain={...given,...extra}, error=core.map(k=>Math.abs(Math.log(C.evaluate(expand(k),plain)/values[k])));
+        const plain={...given,...extra}, error=core.map((k,j)=>Math.abs(Math.log(C.evaluate(coreForms[j],plain)/values[k])));
         const max=Math.max(...error);
         if(max>.24||(scenario.title.includes('Gramofon')&&error[1]>.05))return;
-        const finalScore=score+.75*max;
+        const outcomes=targets.map(([k,form])=>[outcomeCost(k,C.evaluate(form,given)),form.terms.length===1?.7:1]);
+        const weighted=outcomes.reduce((sum,[cost,weight])=>sum+cost*weight,0)/(outcomes.reduce((sum,[,weight])=>sum+weight,0)||1);
+        // Keep the realistic baselines, but select from the measurements by how their actual solutions come out.
+        const finalScore=.72*score+.52*max+2.55*weighted;
         if(finalScore<result.best){result.best=finalScore;result.entries={...selection};}
         return;
       }
@@ -185,7 +224,7 @@ if(typeof module!=='undefined')module.exports=Circles;
     }
     return null;
   }
-  return {units,choose};
+  return {units,choose,cleanCost,exactPi};
 })();
 </script>
 <script>(()=>{
@@ -363,6 +402,15 @@ function reason(e,m){
   return m==='u'?raw`v=r\omega,\quad s=r\omega t,\quad a_d=r\omega^2,\quad \varphi=\omega t,\quad \omega=2\pi f`:
     raw`\omega=\varepsilon t,\quad \varphi=\tfrac12\varepsilon t^2,\quad v=r\omega,\quad a_t=r\varepsilon,\quad a_d=r\omega^2`;
 }
+function exactLine(k,value){
+  const q=NumberSets.exactPi(value);
+  if(!q)return '';
+  const {num,den,power:p}=q, pi=p===1||p===-1?raw`\pi`:raw`\pi^{${Math.abs(p)}}`;
+  const top=(num===1&&p>0?'':String(num))+(p>0?pi:'');
+  const bottom=(den===1?'':String(den))+(p<0?pi:'');
+  const exact=bottom?raw`\frac{${top}}{${bottom}}`:top;
+  return eq(raw`${sym(k)}=${exact}\;${U(unit(k))}\approx${tex(value,5)}\;${U(unit(k))}`);
+}
 function steps(given,wants,values){
   const rest=[...wants],known={...given},out=[];
   while(rest.length){
@@ -371,8 +419,9 @@ function steps(given,wants,values){
       {target:rest[0],...C.basis(mode,Object.keys(known))(rest[0])};
     const k=step.target, answer=values[k];rest.splice(rest.indexOf(k),1);
     const s=sym(k), bg=step.base||reason(step,mode);
-    const calc=raw`${s}=${rhs(step)}`+(step.terms.length?raw`=${rhs(step,known)}\;${U(unit(k))}`:'')+raw`\approx ${tex(answer,5)}\;${U(unit(k))}`;
-    out.push('<div class="step"><p><strong>'+named(k)+'</strong></p><p>'+(step.base?'Výchozí vztah:':'Spojíme vztahy a vyjádříme hledanou veličinu:')+'</p>'+eq(bg)+eq(calc)+'</div>');
+    const exact=exactLine(k,answer);
+    const calc=raw`${s}=${rhs(step)}`+(step.terms.length?raw`\approx ${rhs(step,known)}\;${U(unit(k))}`:'')+(exact?'':raw`\approx ${tex(answer,5)}\;${U(unit(k))}`);
+    out.push('<div class="step"><p><strong>'+named(k)+'</strong></p><p>'+(step.base?'Výchozí vztah:':'Spojíme vztahy a vyjádříme hledanou veličinu:')+'</p>'+eq(bg)+eq(calc)+exact+'</div>');
     known[k]=answer;
   }
   return out.join('');
