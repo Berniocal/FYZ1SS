@@ -605,7 +605,7 @@ function equationSteps(lines){return lines.map(([caption,e])=>'<p class="derivat
 function numericRhs(step,known,initial){
   return flatFormula(step,k=>{
     const f=initial.has(k)?tex(known[k],9):rounded(known[k],true).tex;
-    return grouped(f);
+    return grouped(f+'\\;'+U(unit(k)));
   });
 }
 function renderSolutionBlock(k,step,lines,answer,known,given,usedLater){
@@ -613,7 +613,7 @@ function renderSolutionBlock(k,step,lines,answer,known,given,usedLater){
   const exact=exactLine(k,answer);
   const expanded=equationSteps(lines);
   const compact=' <p class="derivation-step">Vyjádříme hledanou veličinu.</p>'+eq(s+'='+f);
-  const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+'='+f+'\\quad\\Rightarrow\\quad '+s+'\\doteq '+numericRhs(step,known,new Set(Object.keys(given)))+units);
+  const calc='<p class="derivation-step">Dosadíme hodnoty ve správných jednotkách.</p>'+eq(s+'='+f+'\\quad\\Rightarrow\\quad '+s+'\\doteq '+numericRhs(step,known,new Set(Object.keys(given))));
   const output=exact||eq(s+(C.near(answer,display.value,1e-10)?'=':'\\doteq ')+display.tex+units);
   const middle=usedLater?rounded(answer,true):null;
   const extra=middle?'<p class="derivation-step">'+(middle.exact?'Pro další výpočet použijeme přesný mezivýsledek.':'Pro další výpočet zapíšeme mezivýsledek přesněji.')+'</p>'+eq(s+(middle.exact?'=':'\\doteq ')+middle.tex+units):'';
@@ -700,7 +700,8 @@ function renderData(resetAnswers=true){
   $('solution-panel').hidden=!usable;
   if(usable){
     const conversions=s.known.filter(k=>units(k)[s.inputs[k].u]!==1).map(k=>{
-      const x=s.inputs[k];return eq(sym(k)+'='+tex(readNumber(x.value),8)+raw`\;`+U(x.u)+raw`\;\doteq\;`+tex(given[k],8)+raw`\;`+U(unit(k)));
+      const x=s.inputs[k], shown=text(given[k],8), exact=exactDisplay(given[k],Number(shown.replace(',','.')));
+      return eq(sym(k)+'='+tex(readNumber(x.value),8)+'\\;'+U(x.u)+(exact?'=':'\\doteq ')+tex(given[k],8)+'\\;'+U(unit(k)));
     }).join('');
     solutionState={given,actual,values:analysis.values,conversions}; updateSolution();
   }else{solutionState=null;replace('solution','');}
