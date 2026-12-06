@@ -36,32 +36,93 @@ function pickGoals(known,p,random,exclude='',preferAll=false){
  const different=pool.filter(x=>x!==exclude);
  return [G.pick(different.length?different:pool)];
 }
-const storyData={
- motion:['Na rovné dráze zkoumáme pohyb měřicího vozíku.','V dílně měříme pohyb malého vozíku mezi dvěma značkami.','Školní robot jede po přímém úseku chodby.','Na cvičné dráze se pohybuje vozík s nákladem.','Při zkoušce modelu na vodorovné kolejnici sledujeme jeho pohyb.','Na přímé zkušební trase sledujeme lehký samohybný model.'],
- join:['Na přímé školní dráze stojí nebo jedou dva vozíky. Po nárazu je spojí magnet.','Dva malé modely vagonů se na rovné koleji srazí a jejich spřáhla do sebe zaklapnou.','Na přímé dráze se srazí dva vozíky se suchým zipem na náraznících a zůstanou spojené.','Při laboratorním pokusu se dva vozíky po nárazu zachytí spojkou.','Na rovné zkušební dráze se potkají dva malé nákladní vozíky a po srážce se spojí.','Mechanický zámek spojí dva laboratorní vozíky, jakmile se na rovné dráze dotknou.'],
- elastic:['Na hladké přímé dráze se srazí dva vozíky s pružnými nárazníky.','Dva malé vozíky s pružnými nárazníky se střetnou na vodorovné kolejnici.','Na vzduchové dráze se při pokusu odrazí dva jezdce.','Zkoumáme čelní střet dvou vozíků s pružinami na náraznících.','Na přímém stole se střetnou dva jezdce na vzduchovém polštáři.','Dva modely vagonů s pružnými nárazníky se srazí na rovné koleji.']
-};
+const subjects=['vozík','model vlaku','robot','zkušební vozík','model auta','měřicí vozík'];
+const collisionNames=['vozík','model vagonu','jezdec','vozík','vozík','model vagonu'];
 const speed=(x,k)=>G.sign(x)===0?'stojí':'jede '+(x<0?'doleva':'doprava')+' rychlostí '+inline(val(k,Math.abs(x)));
-const vector=(k,x)=>G.sign(x)===0?'je nulová': 'má velikost '+inline(val(k,Math.abs(x)))+' a směr '+(x<0?'doleva':'doprava');
-function datum(k,x){
- const n=inline(val(k,x));
- return ({
- m:()=> 'hmotnost tělesa je '+n,v0:()=> 'na začátku těleso '+speed(x,k),v:()=> 'na konci těleso '+speed(x,k),
- dv:()=> 'změna podepsané rychlosti za daný úsek je '+n,a:()=> 'zrychlení '+vector(k,x),dt:()=> 'sledovaný úsek pohybu trvá '+n,F:()=> 'vodorovná výsledná síla '+vector(k,x),
- p0:()=> 'počáteční hybnost '+vector(k,x),p:()=> 'konečná hybnost '+vector(k,x),
- dp:()=> 'změna složky hybnosti je '+n,I:()=> 'složka impulzu síly je '+n,s:()=> 'těleso za tento úsek urazí '+n,
- m1:()=> 'první těleso má hmotnost '+n,m2:()=> 'druhé těleso má hmotnost '+n,
- v1:()=> 'první těleso před srážkou '+speed(x,k),v2:()=> 'druhé těleso před srážkou '+speed(x,k),
- w:()=> 'po spojení soustava '+speed(x,k),u1:()=> 'první těleso po srážce '+speed(x,k),u2:()=> 'druhé těleso po srážce '+speed(x,k)
- })[k]();
+const vector=(k,x)=>G.sign(x)===0?'je nulová':'má velikost '+inline(val(k,Math.abs(x)))+' a míří '+(x<0?'doleva':'doprava');
+const ask={
+ F:'Jak velká výsledná síla působí a kterým směrem?',a:'Jaké je zrychlení a kterým směrem míří?',dt:'Jak dlouho pohyb trvá?',
+ s:'Jakou dráhu těleso urazí?',m:'Jakou hmotnost má těleso?',p0:'Jakou hybnost má na začátku?',p:'Jakou hybnost má na konci?',
+ dp:'Jak se změní hybnost?',dv:'O kolik se změní rychlost?',I:'Jaký impulz udělí tělesu výsledná síla?',
+ v0:'Jak rychle se těleso pohybuje na začátku?',v:'Jak rychle se těleso pohybuje na konci?',
+ m1:'Jakou hmotnost má první těleso?',m2:'Jakou hmotnost má druhé těleso?',
+ v1:'Jak rychle a kterým směrem jede první těleso před srážkou?',v2:'Jak rychle a kterým směrem jede druhé těleso před srážkou?',
+ w:'Jak rychle a kterým směrem se budou po srážce pohybovat?',u1:'Jak rychle a kterým směrem se po srážce pohybuje první těleso?',u2:'Jak rychle a kterým směrem se po srážce pohybuje druhé těleso?'
+};
+function question(goals,d){
+ if(goals.length===1)return goals[0]==='F'&&!('a' in d)?'Jak velká je průměrná výsledná síla a kterým směrem působí?':ask[goals[0]];
+ const pair=[...goals].sort().join(',');
+ if(pair==='u1,u2')return 'Jak rychle a kterým směrem pojedou obě tělesa po srážce?';
+ if(pair==='v1,v2')return 'Jak rychle a kterým směrem jela obě tělesa před srážkou?';
+ return 'Urči '+list(goals.map(k=>V[k][3]))+'.';
+}
+function motionStory(c){
+ const d=c.d,subject=subjects[c.variant],has=k=>k in d,x=k=>inline(val(k,d[k]));
+ const mass=has('m')?' o hmotnosti '+x('m'):'';
+ const time=has('dt')?' za '+x('dt'):'';
+ const seen=new Set(['m']),sentences=[];
+ if(has('v0')&&has('v')){
+  seen.add('v0');seen.add('v');
+  if(has('dt'))seen.add('dt');
+  if(!G.sign(d.v0)&&G.sign(d.v))sentences.push(cap(subject)+mass+' se'+time+' rozjede z klidu na '+x('v')+' směrem doprava.');
+  else if(G.sign(d.v0)&&!G.sign(d.v))sentences.push(cap(subject)+mass+' jede doprava rychlostí '+x('v0')+' a'+time+' zastaví.');
+  else if(G.close(d.v,d.v0))sentences.push(cap(subject)+mass+(G.sign(d.v)?' jede doprava stálou rychlostí '+x('v'):' je v klidu')+(has('dt')?' po dobu '+x('dt'):'')+'.');
+  else sentences.push(cap(subject)+mass+(d.v<d.v0?' jede doprava a'+time+' zpomalí':' jede doprava a'+time+' zrychlí')+' z '+x('v0')+' na '+x('v')+'.');
+ }else if(has('v0')||has('v')){
+  const k=has('v0')?'v0':'v';seen.add(k);
+  sentences.push(cap(subject)+mass+(k==='v0'?' na začátku ':' na konci ')+speed(d[k],k)+'.');
+ }else if(has('F')){
+  seen.add('F');
+  const same=G.sign(d.F)===0;
+  sentences.push(same?'Na '+(subject==='robot'?'robota':subject)+mass+' nepůsobí žádná výsledná síla.':'Na '+(subject==='robot'?'robota':subject)+mass+' působí stálá výsledná síla '+xAbs('F',d)+' '+(d.F<0?'doleva':'doprava')+'.');
+ }else if(has('a')){
+  seen.add('a');sentences.push(cap(subject)+mass+(G.sign(d.a)===0?' má nulové zrychlení.':' má stálé zrychlení '+xAbs('a',d)+' '+(d.a<0?'doleva':'doprava')+'.'));
+ }else if(has('m'))sentences.push(cap(subject)+' má hmotnost '+x('m')+'.');
+ else sentences.push(cap(subject)+' se pohybuje po přímé dráze.');
+ const slot={
+  dt:()=> 'Od začátku do konce uplyne '+x('dt')+'.',
+  F:()=> 'Výsledná síla '+vector('F',d.F)+'.',
+  a:()=> 'Zrychlení '+(G.sign(d.a)===0?'je nulové':'má velikost '+xAbs('a',d)+' a míří '+(d.a<0?'doleva':'doprava'))+'.',
+  p0:()=> 'Hybnost na začátku je '+x('p0')+'.',
+  p:()=> 'Hybnost na konci je '+x('p')+'.',
+  dv:()=> G.sign(d.dv)===0?'Rychlost se nezmění.':'Rychlost se '+(d.dv<0?'zmenší':'zvětší')+' o '+xAbs('dv',d)+'.',
+  dp:()=> 'Změna hybnosti '+(G.sign(d.dp)===0?'je nulová':'má velikost '+xAbs('dp',d)+' a směr '+(d.dp<0?'doleva':'doprava'))+'.',
+  I:()=> 'Impulz výsledné síly '+(G.sign(d.I)===0?'je nulový':'má velikost '+xAbs('I',d)+' a směr '+(d.I<0?'doleva':'doprava'))+'.',
+  s:()=> 'Urazí '+x('s')+'.'
+ };
+ if(has('p0')&&has('p')){
+  seen.add('p0');seen.add('p');sentences.push('Hybnost se změní z '+x('p0')+' na '+x('p')+'.');
+ }
+ for(const k of Object.keys(slot))if(has(k)&&!seen.has(k))sentences.push(slot[k]());
+ if(K()&&!sentences.some(q=>/stálá|stálé|stálou/.test(q)))sentences.push('Zrychlení je stálé.');
+ return sentences;
+}
+function xAbs(k,d){return inline(val(k,Math.abs(d[k])));}
+function collisionStory(c){
+ const d=c.d,has=k=>k in d,x=k=>inline(val(k,d[k]));
+ const subject=collisionNames[c.variant];
+ const body=(i,lower=false)=>(lower?(i===1?'první':'druhý'):cap(i===1?'první':'druhý'))+' '+subject+(has('m'+i)?' o hmotnosti '+x('m'+i):'');
+ const sentences=[];
+ const headOn=has('v1')&&has('v2')&&d.v1>0&&d.v2<0;
+ if(headOn){
+  sentences.push(body(1)+' jede doprava rychlostí '+xAbs('v1',d)+'. Proti němu jede '+body(2,true)+' rychlostí '+xAbs('v2',d)+'.');
+ }else{
+  sentences.push('Před nárazem je první '+subject+' vlevo od druhého.');
+  for(const i of [1,2]){
+   if(has('v'+i))sentences.push(body(i)+' '+speed(d['v'+i],'v'+i)+'.');
+   else if(has('m'+i))sentences.push(cap(i===1?'první':'druhý')+' '+subject+' má hmotnost '+x('m'+i)+'.');
+  }
+ }
+ if(mode()==='join')sentences.push(has('w')?'Tělesa se při nárazu spojí a soustava '+speed(d.w,'w')+'.':'Při nárazu se spojí.');
+ else{
+  sentences.push('Srážka je dokonale pružná.');
+  if(has('u1'))sentences.push('Po srážce první '+subject+' '+speed(d.u1,'u1')+'.');
+  if(has('u2'))sentences.push('Po srážce druhý '+subject+' '+speed(d.u2,'u2')+'.');
+ }
+ return sentences;
 }
 function story(c){
- const m=mode(),text=storyData[m][c.variant],g=c.goals,entries=Object.entries(c.d);
- const clauses=entries.map(([k,x])=>cap(datum(k,x))+'.');
- const extras=m==='motion'?(K()?'Pohyb je přímočarý, zrychlení stálé a směr jízdy se během měření neobrátí. ':'Hmotnost tělesa je stálá; případná výsledná síla je vodorovná a stálá. '):
-  'Před střetem je první těleso vlevo od druhého. Vnější vodorovný impulz zanedbej. '+(m==='elastic'?'Srážku považuj za dokonale pružnou. ':'');
- const vectorQs=g.some(k=>['F','a','v0','v','v1','v2','u1','u2','w','p','p0','I','dp','dv'].includes(k));
- return text+' '+extras+'Za kladný považuj směr doprava. '+clauses.join(' ')+' Urči '+list(g.map(k=>V[k][3]))+(vectorQs?'; u směrových veličin uveď i směr.':'.');
+ return [...(mode()==='motion'?motionStory(c):collisionStory(c)),question(c.goals,c.d)].join(' ');
 }
 function renderPick(focus){
  const s=st(),p=plans(),known=new Set(s.known);
@@ -123,7 +184,7 @@ function renderTask(closePanels=true){
   const row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input'),unit=document.createElement('span');
   row.className='answer-row';input.id='answer-'+k;input.type='text';input.inputMode=isDirected(k)?'text':'decimal';label.htmlFor=input.id;label.textContent=cap(V[k][1]);unit.className='unit';unit.textContent=V[k][2];row.append(label,input,unit);return row;
  });
- $('answer-rows').replaceChildren(...rows);$('feedback').textContent='';
+ $('answer-rows').replaceChildren(...rows);$('feedback').textContent='';$('answer-direction').hidden=!current.goals.some(isDirected);
  $('solution').hidden=$('answer-box').hidden=false;
  if(closePanels)$('solution').open=$('answer-box').open=false;
  renderSolution();math();
@@ -233,7 +294,7 @@ function direction(k,v){
 function renderSolution(){
  if(!current)return;
  const c=current,m=mode(),all=$('show-algebra').checked,seen=new Set(),written=new Set();
- let out=noteText('Doprava je kladný směr. Při výpočtu používáme plnou přesnost, i když se mezivýsledky zobrazují zaokrouhleně.');
+ let out=noteText('Doprava je kladný směr.'+(m==='motion'?'':' Vnější vodorovný impulz během srážky zanedbáme.')+' Ve výpočtu zachováme plnou přesnost.');
  for(const goal of c.goals){
   const steps=c.paths[goal].steps;
   const solved=G.calc(m,K(),c.d,steps);

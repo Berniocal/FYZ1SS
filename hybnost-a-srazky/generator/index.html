@@ -28,7 +28,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 .direction{font-weight:650;margin-top:8px}.formula-grid .equation{padding:3px 0}.symbol{white-space:nowrap}#conditions h3{margin-bottom:5px}.actions{margin-bottom:10px}.answer-row .unit,.value .unit{overflow-wrap:normal}.task-text{margin-bottom:5px}</style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
-<script defer src="engine.js?v=1"></script><script defer src="app.js?v=1"></script></head><body>
+<script defer src="engine.js?v=1"></script><script defer src="app.js?v=2"></script></head><body>
 <header><a href="../../#generatory">← Fyzika 1 SŠ</a><h1>Generátor příkladů: Hybnost a srážky</h1><p>Dynamika · 1. ročník SŠ</p></header>
 <main><nav class="modes" id="tabs" aria-label="Téma úlohy">
  <button data-tab="sila" type="button" aria-pressed="true">Hybnost a impulz</button>
@@ -43,7 +43,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 <details id="manual"><summary>Zadat vlastní hodnoty</summary><div id="known-values" class="fields"></div><button id="apply" type="button">Použít vlastní hodnoty</button></details>
 </aside><div class="stack">
 <section class="panel" aria-labelledby="task-title"><h2 id="task-title">Zadání</h2><div id="problem"></div><p id="problem-note" role="status" class="small"></p>
-<details id="answer-box" hidden><summary>Zadat a zkontrolovat výsledek</summary><div id="answer-rows"></div><button id="check" type="button">Zkontrolovat</button><p id="feedback" aria-live="polite"></p></details>
+<details id="answer-box" hidden><summary>Zadat a zkontrolovat výsledek</summary><p id="answer-direction" class="small muted" hidden>Doprava je kladný směr, doleva záporný.</p><div id="answer-rows"></div><button id="check" type="button">Zkontrolovat</button><p id="feedback" aria-live="polite"></p></details>
 <details id="solution" hidden><summary>Ukázat postup řešení</summary><div id="solution-options"><button id="by-quantity" type="button" aria-pressed="true">Po veličinách</button><button id="one-formula" type="button" aria-pressed="false">Odvození jednoho vzorce</button><label class="auto-option"><input id="show-algebra" type="checkbox" checked> Ukázat úpravy po krocích</label></div><div id="solution-content"></div></details>
 </section>
 <section class="panel" aria-labelledby="formula-title"><h2 id="formula-title">Přehled vzorců</h2><div id="formula-list" class="formula-grid"></div><p class="note" id="model-note"></p></section>
