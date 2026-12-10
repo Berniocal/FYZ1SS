@@ -31,7 +31,7 @@ function required(known,p,goals){
  return known.filter(k=>deps.has(k));
 }
 const asksFor={
- R:'Jak velká je výsledná síla působící na těleso?',m:'Jakou hmotnost má těleso?',a:'Jaké je zrychlení tělesa?',
+ R:'Jak velká je výsledná síla?',m:'Jakou hmotnost má těleso?',a:'Jaké má zrychlení?',
  dv:'O kolik se změní rychlost?',dt:'Jak dlouho síla působí?',v0:'Jaká je počáteční rychlost tělesa?',v:'Jakou rychlost má těleso na konci?',s:'Jakou dráhu těleso urazí?',
  W:'Jak velká tíhová síla působí na těleso?',H:'Jakou silou táhne závěs těleso vzhůru?',N:'Jakou silou působí podložka na těleso?',
  P:'Jak velká je tažná síla?',T:'Jak velká je smyková třecí síla?',f:'Jaký je součinitel smykového tření?',
@@ -69,7 +69,7 @@ function sense(x,vertical=false){
 function ask(goals){
  if(goals.length!==1)return 'Urči '+list(goals.map(k=>V[k][3]))+'.';
  const k=goals[0],asks=asksFor[k];
- if(['motion','motionK','slip','hangMove','loadMove'].includes(mode())&&['R','a'].includes(k))return asks.slice(0,-1)+' a kterým směrem míří?';
+ if(['motion','motionK','slip','hangMove','loadMove'].includes(mode())&&['R','a'].includes(k))return (k==='a'?'Jak velké je zrychlení?':asks)+' Uveď i směr.';
  return asks;
 }
 function story(c){
@@ -103,26 +103,31 @@ function story(c){
   }
   if(known('R')){
    const time=known('dt')&&!timeInIntro?'Po dobu '+x('dt')+' ':'';
-   parts.push(G.sign(d.R)===0?(time?time+'je výsledná síla nulová.':'Výsledná síla je nulová.'):(time?time+'působí':'Působí')+' stálá výsledná síla '+x('R')+' '+sense(d.R)+'.');
-  }else if(known('dt')&&!timeInIntro)parts.push((known('s')?'Pohyb trvá ':'Doba jízdy je ')+x('dt')+'.');
-  if(known('a'))parts.push(G.sign(d.a)===0?'Rychlost je stálá.':'Zrychlení '+sense(d.a)+' má velikost '+x('a')+'.');
-  if(known('s'))parts.push((known('dt')?'Za tu dobu':'V tomto úseku')+' urazí dráhu '+x('s')+'.');
+   parts.push(G.sign(d.R)===0?(time?time+'se síly vyrovnávají.':'Síly se vyrovnávají.'):(time?time+'působí':'Působí')+' stálá výsledná síla '+x('R')+' '+sense(d.R)+'.');
+  }else if(known('dt')&&!timeInIntro&&!known('s')){
+   parts.push('Pohyb sledujeme po dobu '+x('dt')+'.');
+  }
+  if(known('a'))parts.push(G.sign(d.a)===0?'Rychlost se nemění.':'Zrychlení má velikost '+x('a')+' a míří '+sense(d.a)+'.');
+  if(known('s')){
+   if(known('dt')&&!timeInIntro&&!known('R'))parts.push('Za '+x('dt')+' urazí '+x('s')+'.');
+   else parts.push((known('dt')?'Za tu dobu':'V tomto úseku')+' urazí '+x('s')+'.');
+  }
   if(!known('a')&&!known('R')&&!accExplained)parts.push('Zrychlení je stálé.');
  }else if(tab==='tah-tlak'){
   const hanging=supportMode==='hang';
   const [subject,place]=settings[supportMode][c.variant%settings[supportMode].length];
   const direction=known('a')?sense(d.a,true):'';
   if(hanging){
-   parts.push(place+' visí '+subject+mass+' na svislém laně.');
-   if(verticalAcc&&known('a')&&g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
-    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby těleso mělo zrychlení '+x('a')+' směrem '+direction+'?';
-   }else if(verticalAcc){
-    parts.push(known('a')?'Zrychlení '+direction+' má velikost '+x('a')+'.':'Zrychlení míří svisle.');
-   }else parts.push('Nehýbe se.');
+   if(verticalAcc&&known('a')){
+    parts.push(place+' je na svislém laně '+subject+mass+'.');
+    if(g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
+     specificQuestion='Jakou silou musí táhnout lano, aby zrychlení mířilo '+direction+' a mělo velikost '+x('a')+'?';
+    }else parts.push(G.sign(d.a)===0?'Rychlost se nemění.':'Zrychlení '+direction+' má velikost '+x('a')+'.');
+   }else if(verticalAcc)parts.push(place+' se na laně pohybuje '+subject+mass+' se svislým zrychlením.');
+   else parts.push(place+' v klidu visí '+subject+mass+' na svislém laně.');
   }else{
-   parts.push(cap(subject)+mass+' leží na vodorovné podlaze '+place+'.');
-   if(verticalAcc)parts.push(known('a')?'Podlaha má zrychlení '+x('a')+' směrem '+direction+'.':'Pohyb podlahy má svislé zrychlení.');
-   else parts.push('Podlaha je v klidu.');
+   parts.push(cap(subject)+mass+' leží na vodorovné podlaze '+place+(verticalAcc?'.':' a je v klidu.'));
+   if(verticalAcc)parts.push(known('a')?'Zrychlení podlahy míří '+direction+' a má velikost '+x('a')+'.':'Podlaha se pohybuje se svislým zrychlením.');
   }
   if(known('W'))parts.push('Tíhová síla má velikost '+x('W')+'.');
   if(known('H'))parts.push('Lano táhne vzhůru silou '+x('H')+'.');
@@ -131,17 +136,15 @@ function story(c){
  }else{
   const [subject,surface]=settings.friction[c.variant%settings.friction.length];
   if(m==='grip'){
-   parts.push(cap(subject)+mass+' je v klidu na '+surface+'.');
-   parts.push('Táhneme vodorovně a sílu postupně zvětšujeme.');
+   parts.push('Na '+surface+' je v klidu '+subject+mass+'. Postupně zvyšujeme vodorovný tah.');
   }else{
-   parts.push(cap(subject)+mass+' klouže doprava po '+surface+'.');
-   if(known('P'))parts.push('Táhneme vodorovně ve směru pohybu silou '+x('P')+'.');
+   parts.push(cap(subject)+mass+' klouže doprava po '+surface+(known('P')?'. Ve směru pohybu táhneme vodorovně silou '+x('P')+'.':'.'));
   }
   if(known('N'))parts.push('Podložka působí kolmo vzhůru silou '+x('N')+'.');
   if(known('f'))parts.push('Součinitel smykového tření je '+x('f')+'.');
   if(known('f0'))parts.push('Součinitel klidového tření je '+x('f0')+'.');
   if(known('T'))parts.push('Smyková třecí síla má velikost '+x('T')+'.');
-  if(known('T0'))parts.push('K uvedení do pohybu je potřeba tah alespoň '+x('T0')+'.');
+  if(known('T0'))parts.push('Těleso se dá do pohybu, když tah dosáhne '+x('T0')+'.');
   if(known('R'))parts.push(signed('Výslednice','R'));
   if(known('a'))parts.push(G.sign(d.a)===0?'Těleso klouže stálou rychlostí.':'Zrychlení má velikost '+x('a')+' a míří '+sense(d.a)+'.');
  }

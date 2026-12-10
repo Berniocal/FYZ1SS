@@ -778,6 +778,21 @@ function givenSentence(k,entry){
     T:atEnd?'Okamžitá perioda na konci úseku je '+x:'Jedna otáčka trvá '+x,
     d:'Dostředivé zrychlení'+end+' je '+x,n:'Za sledovanou dobu vykoná '+x,e:'Úhlové zrychlení je '+x,a:'Tečné zrychlení je '+x}[k]+'.';
 }
+function givenFlow(s,invalid){
+  const remaining=new Set(s.known.filter(k=>!invalid.includes(k))),out=[];
+  const has=k=>remaining.has(k),x=k=>{remaining.delete(k);return phrase(s.inputs[k]);};
+  const comma=xs=>xs.length<2?xs[0]:xs.slice(0,-1).join(', ')+' a '+xs.at(-1);
+  if(has('r')&&mode==='u'&&has('v'))out.push('Dráha má poloměr '+x('r')+' a obvodová rychlost je '+x('v')+'.');
+  else if(has('r'))out.push('Poloměr dráhy je '+x('r')+'.');
+  const actions={s:v=>'urazí po oblouku '+v,p:v=>'opíše úhel '+v,n:v=>'vykoná '+v};
+  const movement=Object.keys(actions).filter(has).map(k=>actions[k](x(k)));
+  if(movement.length)out.push((has('t')?'Za '+x('t'):'Za sledovanou dobu')+' '+comma(movement)+'.');
+  else if(has('t'))out.push((mode==='a'?'Rozběh trvá ':'Pohyb sledujeme po dobu ')+x('t')+'.');
+  const dynamics=[['e','úhlové zrychlení'],['a','tečné zrychlení']].filter(([k])=>has(k));
+  if(dynamics.length===2)out.push('Úhlové zrychlení je '+x('e')+' a tečné '+x('a')+'.');
+  for(const k of remaining)out.push(givenSentence(k,s.inputs[k]));
+  return out;
+}
 function renderData(resetAnswers=true){
   const s=state(),want=C.determined(mode,s.known);
   const counts=relationCounts(mode,s.known,want);
@@ -802,8 +817,10 @@ function renderData(resetAnswers=true){
   const actual=want.filter(k=>k in (analysis?.values||{}));
   const usable=analysis&&!analysis.invalid.length&&actual.length===want.length&&actual.length>0;
   const story=s.manual?(mode==='a'?'Těleso se rozbíhá z klidu se stálým úhlovým zrychlením.':'Těleso se pohybuje po kružnici stálou rychlostí.'):s.scenario[mode];
-  const sentences=[story,...s.known.filter(k=>!invalidInput.includes(k)).map(k=>givenSentence(k,s.inputs[k]))];
-  if(usable)sentences.push(want.length===1&&want[0]==='s'?'Jakou dráhu po oblouku urazí?':'Vypočítej '+list(want.map(target))+'.');
+  const asksDistance=usable&&want.length===1&&want[0]==='s';
+  const timedQuestion=asksDistance&&'t' in given;
+  const sentences=[story,...givenFlow(s,timedQuestion?[...invalidInput,'t']:invalidInput)];
+  if(usable)sentences.push(asksDistance?'Jakou dráhu urazí po oblouku'+(timedQuestion?' za '+phrase(s.inputs.t):'')+'?':'Vypočítej '+list(want.map(target))+'.');
   replace('problem','<p>'+sentences.join(' ')+'</p>');
   $('problem-note').textContent=invalidInput.length?'Doplň platné kladné hodnoty.':analysis?.invalid.length?'Zkontroluj zadané hodnoty a jednotky.':!want.length?'Přidej známou veličinu.':'';
   $('solution-panel').hidden=!usable;
