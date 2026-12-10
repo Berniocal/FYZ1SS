@@ -1,12 +1,14 @@
 (function(){
 'use strict';
 const G=window.Forces,V=G.V,S=String.raw,$=id=>document.getElementById(id);
-const state=Object.fromEntries(Object.keys(G.config).map(k=>[k,{known:[],auto:true,random:false,context:null,prev:'',varied:''}]));
+const state=Object.fromEntries(Object.keys(G.config).map(k=>[k,{known:[],auto:true,context:null,prev:'',varied:'',cycle:0,held:{}}]));
 const tabs=['vyslednice','tah-tlak','treni'];
-let tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):tabs[0],forceMode='line',supportMode='hang',verticalAcc=false,frictionMode='slip',view='steps',current=null,frame=0;
-const mode=()=>tab==='vyslednice'?forceMode:tab==='treni'?frictionMode:(supportMode==='hang'?'hang':'load')+(verticalAcc?'Move':'Rest'),st=()=>state[mode()];
+let tab=tabs.includes(location.hash.slice(1))?location.hash.slice(1):tabs[0],kinematics=false,supportMode='hang',verticalAcc=false,frictionMode='slip',view='steps',current=null,frame=0;
+const mode=()=>tab==='vyslednice'?(kinematics?'motionK':'motion'):tab==='treni'?frictionMode:(supportMode==='hang'?'hang':'load')+(verticalAcc?'Move':'Rest'),st=()=>state[mode()];
 const inline=t=>S`\(${t}\)`,block=t=>S`<div class="equation">\[${t}\]</div>`,num=G.fmt;
-const val=(k,x)=>G.numberTex(num(x))+(G.unitTex[V[k][2]]?S`\,${G.unitTex[V[k][2]]}`:'');
+const val=(k,x,u=V[k][2],style='given')=>G.numberTex(num(x,style))+(G.unitTex[u]?S`\,${G.unitTex[u]}`:'');
+const shownUnit=(c,k)=>c?.units?.[k]??V[k][2];
+const shownNumber=(c,k)=>c.d[k]/G.scale(shownUnit(c,k));
 const cap=s=>s[0].toLocaleUpperCase('cs')+s.slice(1);
 const normZero=x=>G.sign(x)===0?0:x;
 const list=xs=>xs.length<=1?xs[0]??'':xs.slice(0,-1).join(', ')+' a '+xs.at(-1);
@@ -28,54 +30,61 @@ function required(known,p,goals){
  const deps=new Set(goals.flatMap(k=>p[k].steps.flatMap(r=>r.deps)));
  return known.filter(k=>deps.has(k));
 }
-function pickGoals(known,p,random,exclude='',preferAll=false){
- const options=asks(p);
- if(!random||options.length<2)return options;
- const preferred=preferAll?options.filter(k=>required(known,p,[k]).length===known.length):[];
- const pool=preferred.length?preferred:options;
- const different=pool.filter(x=>x!==exclude);
- return [G.pick(different.length?different:pool)];
-}
 const asksFor={
- F1:'Jak velká je první síla?',F2:'Jak velká je druhá síla?',R:'Jak velká je výslednice sil?',m:'Jakou hmotnost má těleso?',a:'Jaké je zrychlení tělesa?',
+ R:'Jak velká je výsledná síla působící na těleso?',m:'Jakou hmotnost má těleso?',a:'Jaké je zrychlení tělesa?',
+ dv:'O kolik se změní rychlost?',dt:'Jak dlouho síla působí?',v0:'Jaká je počáteční rychlost tělesa?',v:'Jakou rychlost má těleso na konci?',s:'Jakou dráhu těleso urazí?',
  W:'Jak velká tíhová síla působí na těleso?',H:'Jakou silou táhne závěs těleso vzhůru?',N:'Jakou silou působí podložka na těleso?',
  P:'Jak velká je tažná síla?',T:'Jak velká je smyková třecí síla?',f:'Jaký je součinitel smykového tření?',
  T0:'Jak silně je potřeba táhnout, aby se těleso právě pohnulo?',f0:'Jaký je součinitel klidového tření?'
 };
-const names={line:['vozík','bedna','model vlaku','sáně','vozík','nákupní vozík'],right:['bedna','přepravka','krabice','box','přepravka','bedna'],
- hang:['závaží','květináč','kbelík','náklad','závaží','brašna'],load:['krabice','bedna','nářadí','závaží','krabice','přepravka'],fric:['bedna','krabice','přepravka','balík','bedna','box']};
+const names={hang:['závaží','květináč','kbelík','náklad','závaží','brašna'],load:['krabice','bedna','nářadí','závaží','krabice','přepravka'],fric:['bedna','krabice','přepravka','balík','bedna','box']};
 function isVertical(){return tab==='tah-tlak';}
-function sense(x,vertical=false){return x<0?(vertical?'dolů':'doleva'):(vertical?'nahoru':'doprava');}
+function sense(x,vertical=false){
+ if(G.isMotion(mode()))return x<0?'proti směru jízdy':'ve směru jízdy';
+ return x<0?(vertical?'dolů':'doleva'):(vertical?'nahoru':'doprava');
+}
 function ask(goals){
  if(goals.length!==1)return 'Urči '+list(goals.map(k=>V[k][3]))+'.';
  const k=goals[0],asks=asksFor[k];
- if(['line','slip','hangMove','loadMove'].includes(mode())&&(['R','a'].includes(k)||mode()==='line'&&['F1','F2'].includes(k)))return asks.slice(0,-1)+' a kterým směrem míří?';
+ if(['motion','motionK','slip','hangMove','loadMove'].includes(mode())&&['R','a'].includes(k))return asks.slice(0,-1)+' a kterým směrem míří?';
  return asks;
 }
 function story(c){
  const m=mode(),d=c.d,g=c.goals,known=k=>k in d;
- const x=k=>inline(val(k,Math.abs(d[k])));
+ const x=k=>inline(val(k,Math.abs(shownNumber(c,k)),shownUnit(c,k)));
  const mass=known('m')?' o hmotnosti '+x('m'):'';
  const first=cap((names[m]??names[tab==='tah-tlak'?(supportMode==='hang'?'hang':'load'):'fric'])[c.variant]);
- const parts=[];
+ const parts=[];let specificQuestion;
  const signed=(label,k,vertical=false)=>G.sign(d[k])===0?label+' je nulová.':label+' má velikost '+x(k)+' a směr '+sense(d[k],vertical)+'.';
- if(m==='line'||m==='right'){
-  if(known('F1')&&known('F2')){
-   const dir1=m==='right'?'doprava':sense(d.F1),dir2=m==='right'?'nahoru':sense(d.F2);
-   if(m==='right')parts.push('Na '+subjectCase(first)+mass+' působí na hladké desce dvě kolmé vodorovné síly: '+x('F1')+' doprava a '+x('F2')+' kolmo od nás.');
-   else parts.push('Na '+subjectCase(first)+mass+' působí v jedné přímce dvě vodorovné síly: '+(G.sign(d.F1)?x('F1')+' '+dir1:x('F1'))+' a '+(G.sign(d.F2)?x('F2')+' '+dir2:x('F2'))+'.');
+ if(G.isMotion(m)){
+  const name=c.profile?.name??'Vozidlo';
+  if(m==='motion'&&known('dv')&&c.profile?.v0===0&&d.dv>0){
+   parts.push(name+mass+' rovnoměrně zrychlí z klidu na '+x('dv')+(known('dt')?' za '+x('dt'):'')+'.');
   }else{
-   parts.push('Na '+subjectCase(first)+mass+' působí dvě vodorovné síly. '+(m==='line'?'Leží v jedné přímce.':'Jsou navzájem kolmé: první míří doprava, druhá od nás.'));
-   if(known('F1'))parts.push(m==='right'?'První síla má velikost '+x('F1')+'.':signed('První síla','F1'));
-   if(known('F2'))parts.push(m==='right'?'Druhá síla má velikost '+x('F2')+'.':signed('Druhá síla','F2'));
+   const move=known('v0')&&G.sign(d.v0)===0?' se rozjíždí z klidu.':' jede po rovné dráze.';
+   parts.push(name+mass+move);
+   if(known('v0')&&G.sign(d.v0)!==0)parts.push('Na začátku jede rychlostí '+x('v0')+'.');
+   if(known('v'))parts.push('Na konci má rychlost '+x('v')+'.');
+   if(known('dv'))parts.push(G.sign(d.dv)===0?'Rychlost se nemění.':'Rychlost '+(d.dv<0?'klesne':'vzroste')+' o '+x('dv')+'.');
+   if(known('dt')&&!known('R'))parts.push('Sledovaný pohyb trvá '+x('dt')+'.');
   }
-  if(known('R'))parts.push(m==='right'?'Velikost výslednice je '+x('R')+'.':signed('Výslednice','R'));
-  if(known('a'))parts.push(G.sign(d.a)===0?'Zrychlení je nulové.':'Zrychlení má velikost '+x('a')+(m==='line'?' a míří '+sense(d.a):'')+'.');
+  if(known('R')){
+   const time=known('dt')?'Po dobu '+x('dt')+' ':''; 
+   parts.push(G.sign(d.R)===0?(time?time+'je výsledná síla nulová.':'Výsledná síla je nulová.'):(time?time+'působí':'Působí')+' stálá výsledná síla '+x('R')+' '+sense(d.R)+'.');
+  }
+  if(known('a'))parts.push(G.sign(d.a)===0?'Rychlost je stálá.':'Zrychlení má velikost '+x('a')+' a míří '+sense(d.a)+'.');
+  if(known('s'))parts.push('Za tu dobu ujede '+x('s')+'.');
+  if(!known('a')&&!known('R')&&!(m==='motion'&&known('dv')&&c.profile?.v0===0&&d.dv>0))
+   parts.push('Po celou dobu má stejné zrychlení.');
  }else if(tab==='tah-tlak'){
   const hanging=supportMode==='hang';
   const base=hanging?' visí na svislém laně':' leží na vodorovné podložce';
   if(verticalAcc&&known('a')){
-   parts.push(first+mass+base+' ve výtahu. '+(G.sign(d.a)===0?'Výtah má nulové zrychlení.':'Zrychlení výtahu má velikost '+x('a')+' a směr '+sense(d.a,true)+'.'));
+   if(hanging&&g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
+    parts.push(first+mass+' je na svislém laně.');
+    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby těleso mělo zrychlení '+x('a')+' směrem '+sense(d.a,true)+'?';
+   }
+   else parts.push(first+mass+base+' ve výtahu. '+(G.sign(d.a)===0?'Zrychlení výtahu je nulové.':'Zrychlení výtahu je '+x('a')+' směrem '+sense(d.a,true)+'.'));
   }else if(verticalAcc)parts.push(first+mass+base+' ve výtahu, který má svislé zrychlení.');
   else parts.push(first+mass+base+' a je v klidu.');
   if(known('W'))parts.push('Tíhová síla má velikost '+x('W')+'.');
@@ -97,7 +106,7 @@ function story(c){
  }
  const usesG=g.some(k=>c.paths[k].steps.some(r=>['weight','normal','massSlide','massRope','massSupport'].includes(r.id)));
  if(usesG)parts.push('Počítej s tíhovým zrychlením '+inline(val('g',10))+'.');
- return [...parts,ask(g)].join(' ');
+ return [...parts,specificQuestion??ask(g)].join(' ');
 }
 function subjectCase(s,upper=false){
  const v=s.toLocaleLowerCase('cs'),word=({'bedna':'bednu','přepravka':'přepravku','sáně':'sáně','krabice':'krabici'})[v]??v;
@@ -120,6 +129,7 @@ function renderPick(focus){
   input.onchange=()=>{
    s.auto=false;$('auto').checked=false;
    s.known=input.checked?minimal([...s.known,k],k):s.known.filter(x=>x!==k);
+   s.held=Object.fromEntries(Object.entries(s.held).filter(([key])=>s.known.includes(key)));
    generate({reseed:false,focus:k});
   };
   return label;
@@ -133,8 +143,8 @@ function renderInputs(){
  const rows=st().known.map(k=>{
   const div=document.createElement('div'),lab=document.createElement('label'),inp=document.createElement('input'),unit=document.createElement('span');
   div.className='value';inp.id='input-'+k;inp.inputMode=isDirected(k)?'text':'decimal';inp.type='text';
-  inp.value=current&&k in current.d?num(current.d[k]):'';
-  lab.htmlFor=inp.id;lab.textContent=inline(V[k][0]);unit.className='unit';unit.textContent=V[k][2];div.append(lab,inp,unit);return div;
+  inp.value=current&&k in current.d?num(shownNumber(current,k)):'';
+  lab.htmlFor=inp.id;lab.textContent=inline(V[k][0]);unit.className='unit';unit.textContent=shownUnit(current,k);div.append(lab,inp,unit);return div;
  });
  $('known-values').replaceChildren(...rows);
  $('apply').disabled=!rows.length;
@@ -143,18 +153,21 @@ function setup(){
  const m=mode(),s=st(),v=tab==='vyslednice',z=tab==='tah-tlak';
  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
  $('acc-option').hidden=!z;$('vertical-acc').checked=verticalAcc;
- $('condition-label').textContent=v?'Směr sil':z?'Na čem je těleso':'Druh tření';
- const data=v?[['line','V jedné přímce'],['right','Kolmé síly']]:z?[['hang','Závěs'],['load','Podložka']]:[['slip','Smykové'],['grip','Mez klidového']];
- const selected=v?forceMode:z?supportMode:frictionMode;
+ $('kinematics-option').hidden=!v;$('with-kinematics').checked=kinematics;
+ $('conditions').hidden=v;
+ $('condition-label').textContent=z?'Na čem je těleso':'Druh tření';
+ const data=v?[]:z?[['hang','Závěs'],['load','Podložka']]:[['slip','Smykové'],['grip','Mez klidového']];
+ const selected=z?supportMode:frictionMode;
  $('condition-buttons').replaceChildren(...data.map(([key,label])=>{
   const b=document.createElement('button');b.type='button';b.dataset.mode=key;b.textContent=label;b.setAttribute('aria-pressed',String(selected===key));
-  b.onclick=()=>{if(v)forceMode=key;else if(z)supportMode=key;else frictionMode=key;goTo(tab);};
+  b.onclick=()=>{if(z)supportMode=key;else frictionMode=key;goTo(tab);};
   return b;
  }));
- $('auto').checked=s.auto;$('random-goal').checked=s.random;
- const cells=G.config[m].cards.map(k=>G.laws[k]);
+ $('auto').checked=s.auto;
+ const cells=v?[G.laws.motionForce,...(kinematics?[G.laws.velocity,G.laws.displacement]:[])]:G.config[m].cards.map(k=>G.laws[k]);
  insert($('formula-list'),cells.map(f=>'<div>'+block(f)+'</div>').join(''));
- $('model-note').textContent=m==='line'?'Sčítáme podepsané složky sil, které působí na stejné těleso. Nulová výslednice znamená nulové zrychlení.':m==='right'?'Síly míří podél dvou kolmých os v rovině. Složky sčítáme vektorově; Pythagorova věta dává velikost výslednice.':m==='grip'?'Klidové tření se přizpůsobuje tahu až do vypočteného maxima. Hodnota na mezi není skutečná třecí síla v každé situaci.':m==='slip'?'Těleso klouže po vodorovné podlaze doprava. Smykové tření působí proti klouzání.':'Tah závěsu nebo normálová reakce působí na těleso vzhůru. Síla tělesa na závěs či podložku má stejnou velikost, opačný směr a působí na jiné těleso.';
+ const note=v?'Výslednice všech sil udává zrychlení tělesa.':m==='grip'?'Klidové tření se přizpůsobuje tahu až do vypočteného maxima. Hodnota na mezi není skutečná třecí síla v každé situaci.':m==='slip'?'Smykové tření působí proti klouzání.':'Tah závěsu nebo normálová reakce působí na těleso vzhůru. Síla tělesa na závěs či podložku má stejnou velikost, opačný směr a působí na jiné těleso.';
+ insert($('model-note'),note+(v&&kinematics?' Počítáme od začátku měření, takže '+inline('t='+V.dt[0])+'. Dráha platí, pokud těleso nezmění směr.':''));
  math();
 }
 function unavailable(text){
@@ -170,21 +183,23 @@ function renderTask(closePanels=true){
   const row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input'),unit=document.createElement('span');
   row.className='answer-row';input.id='answer-'+k;input.type='text';input.inputMode=isDirected(k)?'text':'decimal';label.htmlFor=input.id;label.textContent=cap(V[k][1]);unit.className='unit';unit.textContent=V[k][2];row.append(label,input,unit);return row;
  });
- $('answer-rows').replaceChildren(...rows);$('feedback').textContent='';$('answer-direction').hidden=!current.goals.some(isDirected);$('answer-direction').textContent=isVertical()?'Nahoru je kladný směr, dolů záporný.':'Doprava je kladný směr, doleva záporný.';
+ $('answer-rows').replaceChildren(...rows);$('feedback').textContent='';$('answer-direction').hidden=!current.goals.some(isDirected);$('answer-direction').textContent=isVertical()?'Nahoru je kladný směr, dolů záporný.':G.isMotion(mode())?'Kladný směr odpovídá směru jízdy.':'Doprava je kladný směr, doleva záporný.';
  $('solution').hidden=$('answer-box').hidden=false;
  if(closePanels)$('solution').open=$('answer-box').open=false;
  renderSolution();math();
 }
 const defaults={
- line:{d:{F1:12,F2:-5},g:'R'},right:{d:{F1:6,F2:8},g:'R'},
+ motion:{d:{m:1600,dv:100/3.6,dt:8},g:'R',profile:G.motions[0]},
+ motionK:{d:{m:1200,R:2400,dt:5,v0:0},g:['s','v'],profile:G.motions[1]},
  hangRest:{d:{m:3},g:'H'},loadRest:{d:{m:4},g:'N'},
- hangMove:{d:{m:4,a:2},g:'H'},loadMove:{d:{m:5,a:-2},g:'N'},
+ hangMove:{d:{m:5,a:2},g:'H'},loadMove:{d:{m:5,a:-2},g:'N'},
  slip:{d:{m:8,f:.25},g:'T'},grip:{d:{m:10,f0:.3},g:'T0'}
 };
 function teachingGoals(known,p,initial){
  const options=asks(p);
  if(!options.length)return [];
- if(initial&&p[defaults[mode()].g])return [defaults[mode()].g];
+ const start=[defaults[mode()].g].flat();
+ if(initial&&start.every(k=>p[k]))return start;
  const relevant=options.filter(k=>required(known,p,[k]).length===known.length);
  const pool=relevant.length?relevant:options;
  const longest=Math.max(...pool.map(k=>p[k].cost));
@@ -203,21 +218,22 @@ function generate({reseed=true,focus=null,initial=false}={}){
   const initialKeys=Object.keys(defaults[m].d);
   let known=s.auto&&reseed?(initial&&i===0?initialKeys:seed()):s.known;
   let p=plans(known);
-  let goals=s.auto&&reseed&&!s.random?teachingGoals(known,p,initial):pickGoals(known,p,s.random,s.previousGoal,s.auto&&reseed);
+  const goals=s.auto&&reseed?teachingGoals(known,p,initial&&i===0):asks(p);
   if(!goals.length)continue;
   if(s.auto&&reseed){
    known=required(known,p,goals);p=plans(known);
    if(goals.some(k=>!p[k]))continue;
   }
-  let candidate=G.sample(m,known,p,goals,s.prev);
-  if(!candidate)continue;
-  if(initial&&i===0){
+  let candidate;
+  if(initial&&i===0&&s.auto){
    const d=Object.fromEntries(known.map(k=>[k,defaults[m].d[k]]));
    const data={};for(const g of goals)data[g]=G.calc(m,d,p[g].steps)[g];
-   candidate={d,goals,data,token:JSON.stringify(d),variant:0};
-  }
+   const profile=defaults[m].profile,units=G.display(m,d,profile,s.cycle);
+   candidate={d,goals,data,units,token:JSON.stringify(d),variant:0,profile};
+  }else candidate=G.sample(m,known,p,goals,s.prev,s.cycle,s.held);
+  if(!candidate)continue;
   s.known=known;s.prev=candidate.token;s.previousGoal=goals[0];
-  current={...candidate,paths:p,defaultGoals:s.auto&&reseed&&!s.random?goals:teachingGoals(known,p,false)};s.context=current;
+  current={...candidate,paths:p};s.context=current;
   renderPick(focus);renderTask();return;
  }
  unavailable(s.known.length?'Zatím není co jednoznačně dopočítat. Vyber ještě další známou veličinu nebo zadej vlastní hodnoty.':'Zaškrtni dlaždice veličin, které mají být zadané.');renderPick(focus);
@@ -234,38 +250,50 @@ function ruleIntro(r,seen){
  }
  const formula=V[r.out][0]+'='+tex(r.expr);
  if(r.middle)for(const [explanation,equation] of r.middle)html+=noteText(explanation)+block(equation);
- if(r.middle?.at(-1)?.[1]===formula||r.laws.includes(formula))return html;
+ const compact=x=>x.replace(/\s+/gu,'');
+ if(r.direct||r.middle?.at(-1)?.[1]===formula||r.laws.some(l=>compact(l)===compact(formula)))return html;
  return html+noteText(r.note)+block(formula);
 }
-const isDirected=k=>['R','a','F1','F2'].includes(k)&&mode()!=='right';
-function direction(k,v,solved){
- if(!isDirected(k)){
-  if(mode()==='right'&&k==='R'){
-   if(G.sign(v)===0)return 'Výslednice je nulová.';
-   if(solved.F1===0)return 'Výslednice míří od nás ve směru druhé síly.';
-   if(solved.F2===0)return 'Výslednice míří doprava ve směru první síly.';
-   return 'Výslednice míří mezi směry obou sil.';
-  }
-  return '';
- }
+const isDirected=k=>['R','a','dv'].includes(k);
+function direction(k,v){
+ if(!isDirected(k))return '';
  const n=G.sign(v);
- return !n?'Veličina je nulová.':(n<0?'Záporné':'Kladné')+' znaménko znamená směr '+sense(v,isVertical())+'.';
+ if(k==='dv')return !n?'Rychlost se nezměnila.':n<0?'Rychlost se zmenšila.':'Rychlost se zvětšila.';
+ return !n?'Veličina je nulová.':(n<0?'Záporné':'Kladné')+' znaménko označuje směr '+sense(v,isVertical())+'.';
 }
+function conversions(c,used,converted){
+ let html='';
+ for(const k of [...new Set(used)]){
+  if(!(k in c.d)||converted.has(k))continue;
+  const u=shownUnit(c,k),base=V[k][2];
+  if(u===base||G.sign(c.d[k])===0)continue;
+  converted.add(k);
+  const x=shownNumber(c,k),n=G.numberTex(num(x)),w=G.unitTex[base],value=c.d[k],approx=!G.close(G.parse(num(value,'normal')),value);
+  const math=u==='km/h'?S`\frac{${n}}{3{,}6}\,${w}`:S`${n}\cdot 1000\,${w}`;
+  if(k==='dv'&&c.profile?.v0===0&&c.d.dv>0&&mode()==='motion')
+   html+=noteText('Rozjíždí se z klidu. Změna rychlosti je tedy stejná jako rychlost na konci.');
+  html+=noteText('Před dosazením převedeme '+V[k][3]+' do základní jednotky.')
+   +block(V[k][0]+'='+val(k,x,u)+'='+math+(approx?S`\doteq`:'=')+val(k,value,base,'normal'));
+ }
+ return html;
+}
+const shortSI=(c,k)=>shownUnit(c,k)!==V[k][2]?G.parse(num(c.d[k],'normal')):c.d[k];
 function renderSolution(){
  if(!current)return;
- const c=current,m=mode(),all=$('show-algebra').checked,seen=new Set(),written=new Set();
- let out=noteText((isVertical()?'Nahoru je kladný směr. ':m==='right'||m==='grip'?'':'Doprava je kladný směr. ')+'Ve výpočtu zachováme plnou přesnost.');
+ const c=current,m=mode(),all=$('show-algebra').checked,seen=new Set(),written=new Set(),converted=new Set();
+ let out=noteText((isVertical()?'Nahoru je kladný směr. ':m==='grip'?'':G.isMotion(m)?'Směr jízdy bereme jako kladný. ':'Doprava je kladný směr. ')+(m==='motionK'?'Počítáme od začátku měření: '+inline('t='+V.dt[0])+'. ':'')+'Ve výpočtu zachováme plnou přesnost.');
  for(const goal of c.goals){
   const steps=c.paths[goal].steps;
   const solved=G.calc(m,c.d,steps);
   if(view==='steps'){
-   const values={...c.d};
+   const values=Object.fromEntries(Object.keys(c.d).map(k=>[k,shortSI(c,k)]));
    for(const r of steps){
     const k=r.out,l=V[k][0],result=solved[k],approx=r.deps.some(x=>x in values&&!G.close(values[x],solved[x]));
     if(!written.has(k)){
      written.add(k);
      out+='<div class="step"><p><strong>'+cap(V[k][1])+'</strong></p>';
      out+=all?ruleIntro(r,seen):block(l+'='+tex(r.expr));
+     out+=conversions(c,r.deps,converted);
      if(all)out+=noteText('Dosadíme hodnoty ve vzájemně slučitelných jednotkách SI:');
      out+=block(l+(approx?S`\doteq`:'=')+G.tex(r.expr,values));
      out+=block(fmtResult(k,result,c.goals.includes(k)?'final':'normal'));
@@ -284,8 +312,10 @@ function renderSolution(){
     if(all)out+=noteText('Za '+inline(V[prior.out][0])+' dosadíme jeho vyjádření a zlomky spojíme, pokud je to potřeba.')+block(l+'='+tex(expr));
    }
    if(!all)out+=block(l+'='+tex(expr));
-   if(all)out+=noteText('Teď dosadíme původní zadané hodnoty:');
-   out+=block(l+'='+G.tex(expr,c.d))+block(fmtResult(goal,solved[goal],'final'));
+   const keys=G.keys(expr),d=Object.fromEntries(keys.map(k=>[k,shortSI(c,k)])),approx=keys.some(k=>!G.close(d[k],c.d[k]));
+   out+=conversions(c,keys,converted);
+   if(all)out+=noteText('Teď dosadíme zadané hodnoty ve slučitelných jednotkách:');
+   out+=block(l+(approx?S`\doteq`:'=')+G.tex(expr,d))+block(fmtResult(goal,solved[goal],'final'));
    if(direction(goal,solved[goal],solved))out+='<p class="direction">'+direction(goal,solved[goal],solved)+'</p>';
    out+='</div>';
   }
@@ -300,25 +330,16 @@ function goTo(newTab){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>goTo(b.dataset.tab));
 $('vertical-acc').onchange=()=>{verticalAcc=$('vertical-acc').checked;goTo('tah-tlak');};
-$('generate').onclick=()=>generate();
-$('auto').onchange=()=>{st().auto=$('auto').checked;if(st().auto)generate();};
-$('random-goal').onchange=()=>{
- const s=st();s.random=$('random-goal').checked;
- if(!current)return;
- const goals=s.random?pickGoals(s.known,current.paths,true,current.goals[0],s.auto):(s.auto?current.defaultGoals??asks(current.paths):asks(current.paths));
- try{
-  const data={};for(const k of goals)data[k]=G.calc(mode(),current.d,current.paths[k].steps)[k];
-  current={...current,goals,data};s.context=current;
-  if(!$('solution').hidden)renderTask(false);
- }catch(e){$('problem-note').textContent=e.message;}
-};
+$('with-kinematics').onchange=()=>{kinematics=$('with-kinematics').checked;goTo('vyslednice');};
+$('generate').onclick=()=>{st().cycle++;generate();};
+$('auto').onchange=()=>{st().auto=$('auto').checked;if(st().auto){st().held={};generate();}};
 $('apply').onclick=()=>{
- const s=st(),d=Object.fromEntries(s.known.map(k=>[k,G.parse($('input-'+k).value)])),p=plans();
- const goals=current?.goals??pickGoals(s.known,p,s.random);
+ const s=st(),d=Object.fromEntries(s.known.map(k=>[k,G.parse($('input-'+k).value)*G.scale(shownUnit(current,k))])),p=plans();
+ const goals=current?.goals??asks(p);
  if(!goals.length){$('problem-note').textContent='Z vybraných veličin nejde nic dalšího jednoznačně dopočítat.';return;}
  try{
   const data={};for(const k of goals)data[k]=G.calc(mode(),d,p[k].steps)[k];
-  current={d,goals,data,paths:p,variant:current?.variant??0,defaultGoals:current?.defaultGoals??teachingGoals(s.known,p,false)};s.context=current;
+  current={...current,d,goals,data,paths:p,variant:current?.variant??0};s.context=current;s.held={...d};s.auto=false;$('auto').checked=false;
   renderTask();
  }catch(e){$('problem-note').textContent=e.message;$('solution').hidden=$('answer-box').hidden=true;}
 };

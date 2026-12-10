@@ -1,10 +1,13 @@
-/* One-dimensional momentum and collisions. Values are signed SI components. */
+/* Newton’s laws and constant acceleration. The solver uses SI and signed components. */
 (function(root){
 'use strict';
 const S=String.raw;
 const V={
  m:['m','hmotnost','kg','hmotnost'],g:['g','tíhové zrychlení','m/s²','tíhové zrychlení'],
- F1:['F_1','první síla','N','první sílu'],F2:['F_2','druhá síla','N','druhou sílu'],
+ dv:[S`\Delta v`,'změna rychlosti','m/s','změnu rychlosti'],
+ dt:[S`\Delta t`,'doba působení síly','s','dobu působení síly'],
+ v0:['v_0','počáteční rychlost','m/s','počáteční rychlost'],
+ v:['v','konečná rychlost','m/s','konečnou rychlost'],s:['s','dráha','m','dráhu'],
  R:['F_\\\mathrm{v}','výslednice sil','N','výslednici sil'], a:['a','zrychlení','m/s²','zrychlení'],
  W:['F_g','tíhová síla','N','tíhovou sílu'],H:['F_\\\mathrm{z}','tahová síla závěsu','N','tahovou sílu závěsu'],
  N:['N','kolmá reakce podložky','N','kolmou reakci podložky'],
@@ -12,7 +15,7 @@ const V={
  f:['f','součinitel smykového tření','','součinitel smykového tření'],
  T0:['F_{\\\mathrm{t,max}}','maximální klidová třecí síla','N','maximální klidovou třecí sílu'],
  f0:['f_0','součinitel klidového tření','','součinitel klidového tření']};
-const unitTex={'kg':S`\mathrm{kg}`,'m':S`\mathrm{m}`,'m/s':S`\mathrm{m\,s^{-1}}`,'m/s²':S`\mathrm{m\,s^{-2}}`,'kg·m/s':S`\mathrm{kg\,m\,s^{-1}}`,'N·s':S`\mathrm{N\,s}`,'N':S`\mathrm{N}`,'s':S`\mathrm{s}`,'':''};
+const unitTex={'kg':S`\mathrm{kg}`,'m':S`\mathrm{m}`,'km/h':S`\mathrm{km\,h^{-1}}`,'t':S`\mathrm{t}`,'m/s':S`\mathrm{m\,s^{-1}}`,'m/s²':S`\mathrm{m\,s^{-2}}`,'kg·m/s':S`\mathrm{kg\,m\,s^{-1}}`,'N·s':S`\mathrm{N\,s}`,'N':S`\mathrm{N}`,'s':S`\mathrm{s}`,'':''};
 const close=(a,b)=>Math.abs(a-b)<=1e-10*Math.max(1,Math.abs(a),Math.abs(b));
 const sign=x=>close(x,0)?0:Math.sign(x);
 const fmt=(x,style='given')=>{
@@ -84,9 +87,11 @@ function replace(e,k,exp){
  return e&&typeof e==='object'?flatten(E(e.o,...e.args.map(x=>replace(x,k,exp)))):e;
 }
 const laws={
- sum:S`F_\mathrm{v}=F_1+F_2`,
- right:S`F_\mathrm{v}^{2}=F_1^2+F_2^2`,
- newton:S`F_\mathrm{v}=ma`,
+ newton:S`F_\mathrm{v}=m\cdot a`,
+ change:S`a=\frac{\Delta v}{\Delta t}`,
+ motionForce:S`F_\mathrm{v}=m\cdot a=m\cdot\frac{\Delta v}{\Delta t}`,
+ velocity:S`v=v_0+a\cdot\Delta t`,
+ displacement:S`s=v_0\cdot t+\frac{1}{2}\cdot a\cdot t^2`,
  weight:S`F_g=mg`,
  ropeAtRest:S`F_\mathrm{z}=F_g`,
  supportAtRest:S`N=F_g`,
@@ -121,14 +126,46 @@ function difference(id,z,a,b){
  put(id,b,sub(a,z),'Přičteme '+math(b)+' k oběma stranám a odečteme '+math(z)+'.',
   {middle:[[plus(b),tex(add(z,b))+'='+tex(a)],[minus(z),tex(b)+'='+tex(sub(a,z))]]});
 }
-put('sum','R',add('F1','F2'),'Sečteme podepsané složky sil v téže přímce.');
-put('sum','F1',sub('R','F2'),minus('F2'));put('sum','F2',sub('R','F1'),minus('F1'));
-put('right','R',sqrt(add(square('F1'),square('F2'))),'Podle Pythagorovy věty sečteme druhé mocniny a vezmeme nezápornou odmocninu.');
-for(const [k,other] of [['F1','F2'],['F2','F1']]){
- put('right',k,sqrt(sub(square('R'),square(other))),
-  'Odmocníme. Hledáme velikost síly, takže vezmeme nezápornou hodnotu.',
-  {middle:[[minus(square(other)),tex(square(k))+'='+tex(sub(square('R'),square(other)))]]});
+put('change','a',div('dv','dt'));
+put('change','dv',mul('a','dt'),'Obě strany vynásobíme dobou.');
+put('change','dt',div('dv','a'),'Obě strany vynásobíme dobou a pak vydělíme zrychlením.',
+ {middle:[['Obě strany vynásobíme dobou.',tex(mul('a','dt'))+'='+tex('dv')]]});
+for(const [k,n] of [['v','v0'],['v0','v']]){
+ const step=mul('a','dt');
+ put('velocity',k,k==='v'?add(n,step):sub(n,step),k==='v'?closeNote:minus(step));
 }
+put('velocity','a',div(sub('v','v0'),'dt'),'Odečteme počáteční rychlost a vydělíme dobou.');
+put('velocity','dt',div(sub('v','v0'),'a'),'Odečteme počáteční rychlost a vydělíme zrychlením.');
+difference('speedDifference','dv','v','v0');
+for(const rule of rules.speedDifference){
+ rule.groups=['change','velocity'];
+ rule.laws=[laws.velocity,laws.change];
+}
+const initialDistance=mul('v0','dt'), accelerationDistance=div(mul('a',square('dt')),2);
+put('displacement','s',add(initialDistance,accelerationDistance),closeNote,{direct:true});
+put('displacement','v0',div(sub('s',accelerationDistance),'dt'),
+ 'Odečteme příspěvek zrychlení a obě strany vydělíme dobou.',
+ {middle:[[minus(accelerationDistance),tex(initialDistance)+'='+tex(sub('s',accelerationDistance))]]});
+put('displacement','a',div(mul(2,sub('s',initialDistance)),square('dt')),
+ 'Obě strany vynásobíme dvěma a vydělíme druhou mocninou doby.',
+ {middle:[[minus(initialDistance),tex(accelerationDistance)+'='+tex(sub('s',initialDistance))]]});
+const speedAtS=sqrt(add(square('v0'),mul(2,'a','s')));
+put('displacement','dt',div(mul(2,'s'),add('v0',speedAtS)),
+ 'Zvolíme kladnou dobu, pro kterou se těleso ještě nepohybuje zpět. Pro nulové zrychlení použijeme vztah pro stálou rychlost.',
+ {middle:[['Pokud je zrychlení nenulové, upravíme rovnici na kvadratickou.',S`a\cdot t^2+2\cdot v_0\cdot t-2\cdot s=0`]]});
+put('timeFromSpeeds','dt',div(mul(2,'s'),add('v0','v')),
+ 'Ze vztahů pro rychlost a dráhu dostaneme součin průměrné rychlosti a času. Obě strany vydělíme průměrnou rychlostí.',
+ {groups:['velocity','displacement'],laws:[laws.velocity,laws.displacement],
+  middle:[['Dosadíme změnu rychlosti do vztahu pro dráhu a vytkneme dobu.',S`s=\frac{v_0+v}{2}\cdot\Delta t`]]});
+const meanInfo={
+ groups:['velocity','displacement'],laws:[laws.velocity,laws.displacement],
+ middle:[['Z rovnic pro rychlost a dráhu vyjádříme dráhu jako součin průměrné rychlosti a času.',S`s=\frac{v_0+v}{2}\cdot\Delta t`]]
+};
+put('timeFromSpeeds','s',div(mul(add('v0','v'),'dt'),2),closeNote,meanInfo);
+put('timeFromSpeeds','v0',sub(div(mul(2,'s'),'dt'),'v'),
+ 'Obě strany vynásobíme dvěma, vydělíme časem a odečteme konečnou rychlost.',meanInfo);
+put('timeFromSpeeds','v',sub(div(mul(2,'s'),'dt'),'v0'),
+ 'Obě strany vynásobíme dvěma, vydělíme časem a odečteme počáteční rychlost.',meanInfo);
 product('newton','R','m','a');product('weight','W','m','g');product('normal','N','m','g');
 equate('ropeAtRest','H','W');equate('supportAtRest','N','W');
 difference('rope','R','H','W');difference('support','R','N','W');
@@ -146,8 +183,8 @@ put('massSlide','m',div('P',add('a',mul('f','g'))),'Vydělíme výrazem '+math(a
   middle:[['Za třecí sílu dosadíme součin součinitele tření a kolmé reakce, za kolmou reakci dosadíme tíhu.',tex(sub('P',mul('f','m','g')))+'='+tex(mul('m','a'))],
    ['Přičteme třecí sílu a hmotnost vytkneme.',tex('P')+'='+tex(mul('m',add('a',mul('f','g'))))]]});
 const config={
- line:{tiles:['F1','F2','R','m','a'],cards:['sum','newton']},
- right:{tiles:['F1','F2','R','m','a'],cards:['right','newton']},
+ motion:{tiles:['R','m','a','dv','dt'],cards:['newton','change']},
+ motionK:{tiles:['R','m','a','dv','dt','v0','v','s'],cards:['newton','change','velocity','displacement'],extra:['speedDifference','timeFromSpeeds']},
  hangRest:{tiles:['m','W','H'],cards:['weight','ropeAtRest']},
  loadRest:{tiles:['m','W','N'],cards:['weight','supportAtRest']},
  hangMove:{tiles:['m','W','H','R','a'],cards:['weight','rope','newton'],extra:['massRope']},
@@ -155,6 +192,7 @@ const config={
  slip:{tiles:['m','N','f','T','P','R','a'],cards:['normal','kinetic','netSlide','newton'],extra:['massSlide']},
  grip:{tiles:['m','N','f0','T0'],cards:['normal','static']}
 };
+const isMotion=mode=>mode==='motion'||mode==='motionK';
 const qty=mode=>config[mode].tiles;
 const edges=mode=>[...config[mode].cards,...config[mode].extra??[]].flatMap(id=>rules[id]);
 function plans(mode,given){
@@ -190,17 +228,24 @@ function validate(mode,d){
  const mag=['W','H','N','P','T','T0','f','f0'];
  for(const [k,v] of Object.entries(d)){
   if(!Number.isFinite(v))throw Error('Zadej platné číslo pro '+V[k][3]+'.');
-  if((mag.includes(k)||mode==='right')&&v< -1e-10)throw Error('Velikost veličiny „'+V[k][1]+'“ nesmí být záporná.');
-  if((k==='m'||['H','N'].includes(k))&&!(v>0))throw Error(V[k][1]+' musí být v téhle úloze kladná.');
+  if((mag.includes(k)||['v0','v','s'].includes(k))&&v< -1e-10)throw Error('Velikost veličiny „'+V[k][1]+'“ nesmí být záporná.');
+  if((['m','dt','H','N'].includes(k))&&!(v>0))throw Error(V[k][1]+' musí být v téhle úloze kladná.');
+ }
+ if(isMotion(mode)&&'v0' in d){
+  const final='v' in d?d.v:'dv' in d?d.v0+d.dv:'dt' in d&&'a' in d?d.v0+d.a*d.dt:undefined;
+  if(final!==undefined&&final< -1e-10)throw Error('Zadej údaje bez změny směru pohybu.');
  }
  if(['hangMove','loadMove'].includes(mode)&&'a' in d&&d.a<=-10)throw Error('Při takovém zrychlení by se provaz povolil nebo těleso ztratilo kontakt s podložkou.');
 }
-const sum=(a,b)=>a+b;
 function checkEquations(mode,d){
  function eq(need,x,y){if(need.every(k=>k in d)&&!close(x,y))throw Error('Zadané veličiny si fyzikálně odporují.');}
- if(mode==='line')eq(['F1','F2','R'],d.R,sum(d.F1,d.F2));
- if(mode==='right')eq(['F1','F2','R'],d.R,Math.hypot(d.F1,d.F2));
- if(['line','right','slip','hangMove','loadMove'].includes(mode))eq(['R','m','a'],d.R,d.m*d.a);
+ if(isMotion(mode)||['slip','hangMove','loadMove'].includes(mode))eq(['R','m','a'],d.R,d.m*d.a);
+ if(isMotion(mode))eq(['a','dv','dt'],d.dv,d.a*d.dt);
+ if(mode==='motionK'){
+  eq(['v','v0','a','dt'],d.v,d.v0+d.a*d.dt);
+  eq(['v','v0','dv'],d.dv,d.v-d.v0);
+  eq(['s','v0','a','dt'],d.s,d.v0*d.dt+d.a*d.dt*d.dt/2);
+ }
  if(mode.startsWith('hang')||mode.startsWith('load'))eq(['m','W'],d.W,10*d.m);
  if(mode==='hangRest')eq(['W','H'],d.H,d.W);
  if(mode==='loadRest')eq(['W','N'],d.N,d.W);
@@ -225,15 +270,30 @@ function calc(mode,given,steps){
 }
 const pick=xs=>xs[Math.floor(Math.random()*xs.length)];
 const tidy=x=>Number(x.toPrecision(13));
-function scene(mode){
- if(mode==='line'){
-  const m=pick([1.5,2,2.5,3,4,5,6,8,10,12,15,20]),a=pick([-4,-3,-2,-1,-.5,0,.5,1,1.5,2,2.5,3,4]);
-  const R=m*a,F1=pick([-50,-45,-36,-30,-24,-20,-18,-15,-12,-10,-8,-6,-4,4,6,8,10,12,15,18,20,24,30,36,45,50].filter(x=>x!==R));
-  return {m,a,R,F1,F2:R-F1};
- }
- if(mode==='right'){
-  const [F1,F2,R]=pick([[3,4,5],[6,8,10],[9,12,15],[12,5,13],[15,8,17],[12,16,20],[15,20,25],[24,18,30],[21,28,35]]),a=pick([.5,1,1.5,2,2.5,3,4,5]);
-  return {F1,F2,R,a,m:R/a};
+// Input choices are suitable for road vehicles or smaller loads; calculations remain in SI.
+const motions=[
+ {name:'Automobil',large:true,m:1600,v0:0,v:100/3.6,dt:8},
+ {name:'Malé osobní auto',large:true,m:1200,v0:0,v:20,dt:10},
+ {name:'Dodávka',large:true,m:2400,v0:10,v:20,dt:8},
+ {name:'Autobus',large:true,m:8000,v0:5,v:15,dt:10},
+ {name:'Elektromobil',large:true,m:1800,v0:0,v:15,dt:6},
+ {name:'Autoškolní vůz',large:true,m:1250,v0:20,v:10,dt:5},
+ {name:'Cyklista i s kolem',m:80,v0:3,v:9,dt:6},
+ {name:'Skladový vozík',m:40,v0:1,v:4,dt:4},
+ {name:'Vozík na zkušební dráze',m:25,v0:0,v:6,dt:4},
+ {name:'Nákladní kolo i s jezdcem',m:125,v0:2,v:8,dt:5},
+ {name:'Elektrický tažný vozík',m:160,v0:2,v:6,dt:4},
+ {name:'Traktor',large:true,m:3200,v0:5,v:10,dt:4},
+ {name:'Osobní auto',large:true,m:1500,v0:20,v:5,dt:6}
+];
+const scale=u=>u==='km/h'?1/3.6:u==='t'?1000:1;
+const display=(mode,v,profile,cycle)=>Object.fromEntries(Object.keys(v).map(k=>[
+ k,isMotion(mode)&&k==='m'&&profile?.large?'t':isMotion(mode)&&['v','v0','dv'].includes(k)&&cycle%2===0&&sign(v[k])!==0?'km/h':V[k][2]
+]));
+function scene(mode,profile){
+ if(isMotion(mode)){
+  const {m,v0,v,dt}=profile??pick(motions),dv=v-v0,a=dv/dt;
+  return {m,v0,v,dt,dv,a,R:m*a,s:(v0+v)*dt/2};
  }
  if(mode.startsWith('hang')||mode.startsWith('load')){
   const m=pick([.5,.75,.8,1.2,1.5,2,2.5,3,4,5,6,7.5,8,10,12,15]),W=10*m;
@@ -252,31 +312,32 @@ function scene(mode){
  return {m,N,f,T,P:R+T,R,a};
 }
 const human=x=>Math.abs(x*1000-Math.round(x*1000))<1e-7;
-function sample(mode,known,paths,goals,previous){
+function sample(mode,known,paths,goals,previous,cycle=0,held={}){
  let best,score=Infinity;
  for(let i=0;i<140;i++){
-  const ref=scene(mode),d=Object.fromEntries(known.map(k=>[k,tidy(ref[k])]));
-  if(Object.values(d).some(x=>!human(x)))continue;
+  const profile=isMotion(mode)?pick(motions):null,ref=scene(mode,profile),units=display(mode,ref,profile,cycle);
+  const d=Object.fromEntries(known.map(k=>[k,k in held?held[k]:tidy(ref[k]/scale(units[k]))*scale(units[k])]));
+  if(known.some(k=>!(k in held)&&!human(d[k]/scale(units[k]))))continue;
   const token=JSON.stringify(d),data={};
   try{
    for(const g of goals)data[g]=calc(mode,d,paths[g].steps)[g];
    const p=(token===previous?5:0)+goals.reduce((sum,k)=>sum+(!human(data[k])?3:!close(data[k]*4,Math.round(data[k]*4))?.25:0)+(close(Math.abs(data[k]),1)?.12:0),0)/goals.length+i/5000;
-   if(p<score){score=p;best={d,goals,data,token,variant:Math.floor(Math.random()*6)};}
+   if(p<score){score=p;best={d,goals,data,token,profile,units,variant:Math.floor(Math.random()*6)};}
    if(score<.1)break;
   }catch{}
  }
  return best;
 }
 const starters={
- line:[['F1','F2'],['F1','F2','m'],['R','F1'],['R','m'],['R','a'],['m','a','F2']],
- right:[['F1','F2'],['F1','F2','m'],['R','F1'],['R','F2'],['R','a'],['F1','m','a']],
+ motion:[['m','a'],['m','dv','dt'],['m','R'],['R','a'],['a','dt'],['m','R','dt'],['a','dv']],
+ motionK:[['m','R','v0','dt'],['m','v','v0','dt'],['m','R','v','v0'],['a','v0','s'],['s','dt','v0','m'],['m','s','dt','v'],['v0','v','s'],['m','a','dt','v0']],
  hangRest:[['m'],['H'],['W']], loadRest:[['m'],['N'],['W']],
  hangMove:[['m','a'],['H','a'],['H','m'],['H','W'],['m','R'],['W','R']],
  loadMove:[['m','a'],['N','a'],['N','m'],['N','W'],['m','R'],['W','R']],
  slip:[['m','f'],['T','f'],['N','f'],['m','f','P'],['f','P','a'],['T','P','m'],['N','T','a'],['P','R','f'],['m','R','f']],
  grip:[['m','f0'],['N','f0'],['T0','f0'],['T0','m'],['T0','N']]
 };
-const api={V,unitTex,laws,config,qty,plans,calc,sample,scene,starters,pick,keys,replace,tex,fmt,parse,numberTex,close,sign,exprValue};
+const api={V,unitTex,laws,config,qty,plans,calc,sample,scene,starters,pick,keys,replace,tex,fmt,parse,numberTex,close,sign,exprValue,motions,scale,display,isMotion};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.Forces=api;
 })(typeof window==='undefined'?globalThis:window);

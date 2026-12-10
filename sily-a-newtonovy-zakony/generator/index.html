@@ -28,7 +28,7 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
 .direction{font-weight:650;margin-top:8px}.formula-grid .equation{padding:3px 0}.symbol{white-space:nowrap}#conditions h3{margin-bottom:5px}.actions{margin-bottom:10px}.answer-row .unit,.value .unit{overflow-wrap:normal}.task-text{margin-bottom:5px}</style>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},startup:{typeset:false}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" onerror="this.onerror=null;this.src='https://unpkg.com/mathjax@3.2.2/es5/tex-chtml.js'"></script>
-<script defer src="engine.js?v=1"></script><script defer src="app.js?v=2"></script></head><body>
+<script defer src="engine.js?v=2"></script><script defer src="app.js?v=3"></script></head><body>
 <header><a href="../../#generatory">← Fyzika 1 SŠ</a><h1>Generátor příkladů: Síly a Newtonovy zákony</h1><p>Dynamika · 1. ročník SŠ</p></header>
 <main><nav class="modes" id="tabs" aria-label="Téma úlohy">
  <button data-tab="vyslednice" type="button" aria-pressed="true">Výslednice sil a zrychlení</button>
@@ -36,10 +36,11 @@ summary{cursor:pointer;color:var(--blue);font-weight:700;padding:4px 0}details[o
  <button data-tab="treni" type="button" aria-pressed="false">Tření</button>
 </nav>
 <div class="layout"><aside class="panel" aria-labelledby="setting-title">
-<div id="conditions"><h3 id="condition-label">Směr sil</h3><div id="condition-buttons" class="processes" role="group" aria-labelledby="condition-label"></div></div>
+<div id="conditions" hidden><h3 id="condition-label"></h3><div id="condition-buttons" class="processes" role="group" aria-labelledby="condition-label"></div></div>
+<div class="additions" id="kinematics-option"><label class="auto-option"><input id="with-kinematics" type="checkbox"> Zahrnout kinematiku zrychleného pohybu</label></div>
 <div class="additions" id="acc-option" hidden><label class="auto-option"><input id="vertical-acc" type="checkbox"> Přidat svislé zrychlení</label></div>
 <h2 id="setting-title">Známé veličiny</h2>
-<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label><label class="auto-option"><input id="random-goal" type="checkbox"> Náhodně vybírat neznámou</label></div>
+<div class="actions"><button id="generate" class="primary" type="button">Nový příklad</button><label class="auto-option"><input id="auto" type="checkbox" checked> Náhodně vybírat známé</label></div>
 <fieldset aria-label="Známé veličiny"><div id="pick" class="pick"></div></fieldset>
 <details id="manual"><summary>Zadat vlastní hodnoty</summary><div id="known-values" class="fields"></div><button id="apply" type="button">Použít vlastní hodnoty</button></details>
 </aside><div class="stack">
