@@ -273,41 +273,48 @@ const tidy=x=>Number(x.toPrecision(13));
 // Input choices are suitable for road vehicles or smaller loads; calculations remain in SI.
 const motions=[
  {name:'Automobil',large:true,m:1600,v0:0,v:100/3.6,dt:8},
- {name:'Malé osobní auto',large:true,m:1200,v0:0,v:20,dt:10},
- {name:'Dodávka',large:true,m:2400,v0:10,v:20,dt:8},
- {name:'Autobus',large:true,m:8000,v0:5,v:15,dt:10},
- {name:'Elektromobil',large:true,m:1800,v0:0,v:15,dt:6},
- {name:'Autoškolní vůz',large:true,m:1250,v0:20,v:10,dt:5},
- {name:'Cyklista i s kolem',m:80,v0:3,v:9,dt:6},
- {name:'Skladový vozík',m:40,v0:1,v:4,dt:4},
- {name:'Vozík na zkušební dráze',m:25,v0:0,v:6,dt:4},
- {name:'Nákladní kolo i s jezdcem',m:125,v0:2,v:8,dt:5},
- {name:'Elektrický tažný vozík',m:160,v0:2,v:6,dt:4},
- {name:'Traktor',large:true,m:3200,v0:5,v:10,dt:4},
- {name:'Osobní auto',large:true,m:1500,v0:20,v:5,dt:6}
+ {name:'Malé osobní auto',where:'Na nájezdu',large:true,m:1200,v0:0,v:20,dt:10},
+ {name:'Dodávka',where:'Na rovném úseku silnice',large:true,m:2400,v0:10,v:20,dt:8},
+ {name:'Autobus',where:'Na silnici za obcí',large:true,m:8000,v0:5,v:15,dt:10},
+ {name:'Elektromobil',where:'Na zkušebním okruhu',large:true,m:1800,v0:0,v:15,dt:6},
+ {name:'Autoškolní vůz',where:'Před obcí',large:true,m:1250,v0:20,v:10,dt:5},
+ {name:'Cyklista i s kolem',where:'Na cyklostezce',m:80,v0:3,v:9,dt:6},
+ {name:'Skladový vozík',where:'V uličce skladu',m:40,v0:1,v:4,dt:4},
+ {name:'Sáně s jezdcem',where:'Na rovném dojezdu',verb:'jedou',m:45,v0:8,v:2,dt:4},
+ {name:'Nákladní kolo i s jezdcem',where:'Na cestě mezi domy',m:125,v0:2,v:8,dt:5},
+ {name:'Tramvaj',where:'Mezi dvěma zastávkami',large:true,m:24000,v0:3,v:12,dt:9},
+ {name:'Traktor',where:'Na zpevněné cestě',large:true,m:3200,v0:5,v:10,dt:4},
+ {name:'Motocykl s jezdcem',where:'Na příjezdu do obce',m:240,v0:20,v:10,dt:5},
+ {name:'Vagón',where:'Na rovné koleji v depu',large:true,m:12000,v0:4,v:2,dt:5},
+ {name:'Člun s posádkou',where:'Na klidné hladině',m:280,v0:2,v:5,dt:6}
 ];
 const scale=u=>u==='km/h'?1/3.6:u==='t'?1000:1;
 const display=(mode,v,profile,cycle)=>Object.fromEntries(Object.keys(v).map(k=>[
  k,isMotion(mode)&&k==='m'&&profile?.large?'t':isMotion(mode)&&['v','v0','dv'].includes(k)&&cycle%2===0&&sign(v[k])!==0?'km/h':V[k][2]
 ]));
-function scene(mode,profile){
+const sensibleMass={
+ hang:[[1,2,3,4,5,8,10],[2,3,4,5,6,8,10],[2,2.5,3,4,5,6,7.5],[8,10,12,15],[1.5,2,2.5,3,4,5,6],[1.5,2,2.5,3,4,5],[2,3,4,5,6,8,10],[3,4,5,6,7.5,8],[2,2.5,3,4,5,6,8],[3,4,5,6,8,10,12]],
+ load:[[2,3,4,5,6,8,10],[5,6,8,10,12,15],[2,3,4,5,6,8],[5,6,8,10,12,15],[2,3,4,5,6,8,10],[2.5,3,4,5,6,8],[3,4,5,6,8,10],[3,4,5,6,8,10,12],[2,3,4,5,6,8],[2,3,4,5,6,8,10]],
+ friction:[[5,6,8,10,12,15,20,25,30],[10,12,15,18,20,24,30],[2.5,3,4,5,6,8],[8,10,12,15,18,20,25],[4,5,6,8,10,12],[2.5,3,4,5,6,8],[6,8,10,12,15,18,20,24],[6,8,10,12,15,16,18],[2,2.5,3,4,5],[2,2.5,3,4,5,6,8,10,12]]
+};
+function scene(mode,profile,variant=0){
  if(isMotion(mode)){
   const {m,v0,v,dt}=profile??pick(motions),dv=v-v0,a=dv/dt;
   return {m,v0,v,dt,dv,a,R:m*a,s:(v0+v)*dt/2};
  }
  if(mode.startsWith('hang')||mode.startsWith('load')){
-  const m=pick([.5,.75,.8,1.2,1.5,2,2.5,3,4,5,6,7.5,8,10,12,15]),W=10*m;
+  const m=pick(sensibleMass[mode.startsWith('hang')?'hang':'load'][variant]),W=10*m;
   if(mode==='hangRest')return {m,W,H:W};
   if(mode==='loadRest')return {m,W,N:W};
   const a=pick([-4,-3,-2,-1,-.5,.5,1,1.5,2,2.5,3,4]),R=m*a;
   return {m,W,a,R,...(mode==='hangMove'?{H:W+R}:{N:W+R})};
  }
- const m=pick([2,2.5,3,4,5,6,8,10,12,15,16,18,20,24,25,30]),N=10*m;
+ const m=pick(sensibleMass.friction[variant]),N=10*m;
  if(mode==='grip'){
-  const f0=pick([.2,.25,.3,.35,.4,.45,.5,.55,.6,.65]);
+  const f0=pick(variant===2?[.1,.15,.2,.25]:[.2,.25,.3,.35,.4,.45,.5,.55,.6,.65]);
   return {m,N,f0,T0:N*f0};
  }
- const f=pick([.1,.15,.2,.25,.3,.35,.4,.45]),T=f*N;
+ const f=pick(variant===2?[.05,.08,.1,.15,.2]:[.1,.15,.2,.25,.3,.35,.4,.45]),T=f*N;
  const a=pick([-.75,-.5,0,.5,1,1.5,2,2.5,3,4].filter(x=>T+m*x>0)),R=m*a;
  return {m,N,f,T,P:R+T,R,a};
 }
@@ -315,14 +322,15 @@ const human=x=>Math.abs(x*1000-Math.round(x*1000))<1e-7;
 function sample(mode,known,paths,goals,previous,cycle=0,held={}){
  let best,score=Infinity;
  for(let i=0;i<140;i++){
-  const profile=isMotion(mode)?pick(motions):null,ref=scene(mode,profile),units=display(mode,ref,profile,cycle);
+  const profile=isMotion(mode)?(i<8?motions[cycle%motions.length]:pick(motions)):null;
+  const ref=scene(mode,profile,cycle%10),units=display(mode,ref,profile,cycle);
   const d=Object.fromEntries(known.map(k=>[k,k in held?held[k]:tidy(ref[k]/scale(units[k]))*scale(units[k])]));
   if(known.some(k=>!(k in held)&&!human(d[k]/scale(units[k]))))continue;
   const token=JSON.stringify(d),data={};
   try{
    for(const g of goals)data[g]=calc(mode,d,paths[g].steps)[g];
-   const p=(token===previous?5:0)+goals.reduce((sum,k)=>sum+(!human(data[k])?3:!close(data[k]*4,Math.round(data[k]*4))?.25:0)+(close(Math.abs(data[k]),1)?.12:0),0)/goals.length+i/5000;
-   if(p<score){score=p;best={d,goals,data,token,profile,units,variant:Math.floor(Math.random()*6)};}
+   const p=(token===previous?5:0)+goals.reduce((sum,k)=>sum+(!human(data[k])?3:!close(data[k]*4,Math.round(data[k]*4))?.25:0)+(close(Math.abs(data[k]),1)?.12:0),0)/goals.length+i/5000+(profile&&i>=8?.4:0);
+   if(p<score){score=p;best={d,goals,data,token,profile,units,variant:cycle%10};}
    if(score<.1)break;
   }catch{}
  }

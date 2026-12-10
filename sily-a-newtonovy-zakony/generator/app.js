@@ -37,7 +37,30 @@ const asksFor={
  P:'Jak velká je tažná síla?',T:'Jak velká je smyková třecí síla?',f:'Jaký je součinitel smykového tření?',
  T0:'Jak silně je potřeba táhnout, aby se těleso právě pohnulo?',f0:'Jaký je součinitel klidového tření?'
 };
-const names={hang:['závaží','květináč','kbelík','náklad','závaží','brašna'],load:['krabice','bedna','nářadí','závaží','krabice','přepravka'],fric:['bedna','krabice','přepravka','balík','bedna','box']};
+// Separate situations, not just another name for the same box.
+const settings={
+ hang:[
+  ['závaží','Ve školní dílně'],['kbelík','Nad studnou'],
+  ['brašna s nářadím','U lešení'],['pytel mouky','U zásobovacího otvoru'],
+  ['reflektor','Nad jevištěm'],['síť s míči','V tělocvičně'],
+  ['kanystr','Nad podlahou skladu'],['kufr s vrtačkou','V montážní hale'],
+  ['koš s jablky','U horního okna stodoly'],['přepravka','Na dvoře']
+ ],
+ load:[
+  ['krabice','ve výtahu'],['kufr','v hotelovém výtahu'],
+  ['kbelík s barvou','na stavební plošině'],['pytel brambor','v nákladním výtahu'],
+  ['brašna s nářadím','na zdviži v dílně'],['balík papíru','ve výtahu v tiskárně'],
+  ['bedýnka hrušek','na plošině u skladu'],['přepravka se součástkami','v montážním výtahu'],
+  ['plná taška','ve výtahu u nástupiště'],['sada knih','na plošině v knihovně']
+ ],
+ friction:[
+  ['bedna','podlaze skladu'],['nízký regál','parketách v učebně'],
+  ['sáňky','uježděném sněhu na rovině'],['pytel','betonu na dvoře'],
+  ['sportovní žíněnka','podlaze tělocvičny'],['gumová rohož','podlaze šatny'],
+  ['nářaďová skříňka','podlaze dílny'],['přepravka s lahvemi','dlažbě v chodbě'],
+  ['dřevěný špalek','pracovní desce'],['ocelový díl','plastové podložce']
+ ]
+};
 function isVertical(){return tab==='tah-tlak';}
 function sense(x,vertical=false){
  if(G.isMotion(mode()))return x<0?'proti směru jízdy':'ve směru jízdy';
@@ -53,49 +76,67 @@ function story(c){
  const m=mode(),d=c.d,g=c.goals,known=k=>k in d;
  const x=k=>inline(val(k,Math.abs(shownNumber(c,k)),shownUnit(c,k)));
  const mass=known('m')?' o hmotnosti '+x('m'):'';
- const first=cap((names[m]??names[tab==='tah-tlak'?(supportMode==='hang'?'hang':'load'):'fric'])[c.variant]);
  const parts=[];let specificQuestion;
  const signed=(label,k,vertical=false)=>G.sign(d[k])===0?label+' je nulová.':label+' má velikost '+x(k)+' a směr '+sense(d[k],vertical)+'.';
  if(G.isMotion(m)){
-  const name=c.profile?.name??'Vozidlo';
+  const {name='Vozidlo',where='',verb='jede'}=c.profile??{};
+  const subject=where?where+' '+name.toLocaleLowerCase('cs'):name;
+  const timed=known('dt')?' za '+x('dt'):'';
+  const startZero=known('v0')&&G.sign(d.v0)===0;
+  let timeInIntro=false,accExplained=false;
   if(m==='motion'&&known('dv')&&c.profile?.v0===0&&d.dv>0){
-   parts.push(name+mass+' rovnoměrně zrychlí z klidu na '+x('dv')+(known('dt')?' za '+x('dt'):'')+'.');
+   parts.push(subject+mass+' rovnoměrně zrychlí z klidu na '+x('dv')+timed+'.');
+   timeInIntro=known('dt');accExplained=true;
+  }else if(known('v0')&&known('v')&&G.sign(d.v-d.v0)!==0){
+   const opening=startZero?' se rozjede z klidu':d.v>d.v0?' zrychlí z '+x('v0'):' zpomalí z '+x('v0');
+   parts.push(subject+mass+opening+' na '+x('v')+timed+'.');
+   timeInIntro=known('dt');
+  }else if(known('dv')&&G.sign(d.dv)!==0){
+   parts.push(subject+mass+(d.dv>0?' zrychlí':' zpomalí')+timed+' o '+x('dv')+'.');
+   timeInIntro=known('dt');
   }else{
-   const move=known('v0')&&G.sign(d.v0)===0?' se rozjíždí z klidu.':' jede po rovné dráze.';
-   parts.push(name+mass+move);
-   if(known('v0')&&G.sign(d.v0)!==0)parts.push('Na začátku jede rychlostí '+x('v0')+'.');
+   if(startZero)parts.push(subject+mass+' se rozjíždí z klidu.');
+   else if(where)parts.push(where+' '+verb+' '+name.toLocaleLowerCase('cs')+mass+(known('v0')?' rychlostí '+x('v0'):'')+'.');
+   else parts.push(subject+mass+' '+verb+(known('v0')?' rychlostí '+x('v0'):' po rovné dráze')+'.');
    if(known('v'))parts.push('Na konci má rychlost '+x('v')+'.');
-   if(known('dv'))parts.push(G.sign(d.dv)===0?'Rychlost se nemění.':'Rychlost '+(d.dv<0?'klesne':'vzroste')+' o '+x('dv')+'.');
-   if(known('dt')&&!known('R'))parts.push('Sledovaný pohyb trvá '+x('dt')+'.');
+   if(known('dv'))parts.push('Rychlost se nemění.');
   }
   if(known('R')){
-   const time=known('dt')?'Po dobu '+x('dt')+' ':''; 
+   const time=known('dt')&&!timeInIntro?'Po dobu '+x('dt')+' ':'';
    parts.push(G.sign(d.R)===0?(time?time+'je výsledná síla nulová.':'Výsledná síla je nulová.'):(time?time+'působí':'Působí')+' stálá výsledná síla '+x('R')+' '+sense(d.R)+'.');
-  }
-  if(known('a'))parts.push(G.sign(d.a)===0?'Rychlost je stálá.':'Zrychlení má velikost '+x('a')+' a míří '+sense(d.a)+'.');
-  if(known('s'))parts.push('Za tu dobu ujede '+x('s')+'.');
-  if(!known('a')&&!known('R')&&!(m==='motion'&&known('dv')&&c.profile?.v0===0&&d.dv>0))
-   parts.push('Po celou dobu má stejné zrychlení.');
+  }else if(known('dt')&&!timeInIntro)parts.push((known('s')?'Pohyb trvá ':'Doba jízdy je ')+x('dt')+'.');
+  if(known('a'))parts.push(G.sign(d.a)===0?'Rychlost je stálá.':'Zrychlení '+sense(d.a)+' má velikost '+x('a')+'.');
+  if(known('s'))parts.push((known('dt')?'Za tu dobu':'V tomto úseku')+' urazí dráhu '+x('s')+'.');
+  if(!known('a')&&!known('R')&&!accExplained)parts.push('Zrychlení je stálé.');
  }else if(tab==='tah-tlak'){
   const hanging=supportMode==='hang';
-  const base=hanging?' visí na svislém laně':' leží na vodorovné podložce';
-  if(verticalAcc&&known('a')){
-   if(hanging&&g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
-    parts.push(first+mass+' je na svislém laně.');
-    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby těleso mělo zrychlení '+x('a')+' směrem '+sense(d.a,true)+'?';
-   }
-   else parts.push(first+mass+base+' ve výtahu. '+(G.sign(d.a)===0?'Zrychlení výtahu je nulové.':'Zrychlení výtahu je '+x('a')+' směrem '+sense(d.a,true)+'.'));
-  }else if(verticalAcc)parts.push(first+mass+base+' ve výtahu, který má svislé zrychlení.');
-  else parts.push(first+mass+base+' a je v klidu.');
+  const [subject,place]=settings[supportMode][c.variant%settings[supportMode].length];
+  const direction=known('a')?sense(d.a,true):'';
+  if(hanging){
+   parts.push(place+' visí '+subject+mass+' na svislém laně.');
+   if(verticalAcc&&known('a')&&g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
+    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby těleso mělo zrychlení '+x('a')+' směrem '+direction+'?';
+   }else if(verticalAcc){
+    parts.push(known('a')?'Zrychlení '+direction+' má velikost '+x('a')+'.':'Zrychlení míří svisle.');
+   }else parts.push('Nehýbe se.');
+  }else{
+   parts.push(cap(subject)+mass+' leží na vodorovné podlaze '+place+'.');
+   if(verticalAcc)parts.push(known('a')?'Podlaha má zrychlení '+x('a')+' směrem '+direction+'.':'Pohyb podlahy má svislé zrychlení.');
+   else parts.push('Podlaha je v klidu.');
+  }
   if(known('W'))parts.push('Tíhová síla má velikost '+x('W')+'.');
   if(known('H'))parts.push('Lano táhne vzhůru silou '+x('H')+'.');
   if(known('N'))parts.push('Podložka působí vzhůru silou '+x('N')+'.');
   if(known('R'))parts.push(signed('Výslednice','R',true));
  }else{
+  const [subject,surface]=settings.friction[c.variant%settings.friction.length];
   if(m==='grip'){
-   parts.push(first+mass+' stojí na vodorovné podlaze. Táhneme vodorovně a tah postupně zvětšujeme.');
-  }else if(known('P'))parts.push(subjectCase(first,true)+mass+' táhneme po vodorovné podlaze doprava silou '+x('P')+'. '+first+' klouže.');
-  else parts.push(first+mass+' klouže doprava po vodorovné podlaze.');
+   parts.push(cap(subject)+mass+' je v klidu na '+surface+'.');
+   parts.push('Táhneme vodorovně a sílu postupně zvětšujeme.');
+  }else{
+   parts.push(cap(subject)+mass+' klouže doprava po '+surface+'.');
+   if(known('P'))parts.push('Táhneme vodorovně ve směru pohybu silou '+x('P')+'.');
+  }
   if(known('N'))parts.push('Podložka působí kolmo vzhůru silou '+x('N')+'.');
   if(known('f'))parts.push('Součinitel smykového tření je '+x('f')+'.');
   if(known('f0'))parts.push('Součinitel klidového tření je '+x('f0')+'.');
@@ -107,10 +148,6 @@ function story(c){
  const usesG=g.some(k=>c.paths[k].steps.some(r=>['weight','normal','massSlide','massRope','massSupport'].includes(r.id)));
  if(usesG)parts.push('Počítej s tíhovým zrychlením '+inline(val('g',10))+'.');
  return [...parts,specificQuestion??ask(g)].join(' ');
-}
-function subjectCase(s,upper=false){
- const v=s.toLocaleLowerCase('cs'),word=({'bedna':'bednu','přepravka':'přepravku','sáně':'sáně','krabice':'krabici'})[v]??v;
- return upper?cap(word):word;
 }
 function renderPick(focus){
  const s=st(),p=plans(),known=new Set(s.known);
