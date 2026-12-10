@@ -36,8 +36,30 @@ function pickGoals(known,p,random,exclude='',preferAll=false){
  const different=pool.filter(x=>x!==exclude);
  return [G.pick(different.length?different:pool)];
 }
-const subjects=['vozík','model vlaku','robot','zkušební vozík','model auta','měřicí vozík'];
-const collisionNames=['vozík','model vagonu','jezdec','vozík','vozík','model vagonu'];
+const motionSettings=[
+ ['vozík','Na rovné dráze zkoušíme školní vozík.'],
+ ['model vlaku','Na rovné koleji zkoušíme model vlaku.'],
+ ['robot','V tělocvičně zkoušíme po přímce pohyb malého robota.'],
+ ['kluzák','Na vodorovné liště se pohybuje kluzák.'],
+ ['model auta','Na rovné dráze zkoušíme model auta.'],
+ ['puk','Pohyb cvičného puku sledujeme na hladké vodorovné ploše.'],
+ ['plastový kotouč','Na vodorovné desce klouže plastový kotouč.'],
+ ['dřevěný špalek','Po stole klouže dřevěný špalek.'],
+ ['kovový díl','Na vodorovné dráze sledujeme kovový díl.'],
+ ['malý vozík','V uličce skladu zkoušíme malý vozík.']
+];
+const collisionSettings=[
+ ['vozík','Dva školní vozíky se srazí na rovné dráze.'],
+ ['model vagonu','Na rovné koleji dojde ke srážce modelů vagonů.'],
+ ['jezdec','Na vzduchové dráze se srazí dva jezdci.'],
+ ['kluzák','Na zkušební kolejnici do sebe narazí dva kluzáky.'],
+ ['model auta','Na rovné dráze do sebe narazí dva modely aut.'],
+ ['kotouč','Na rovné zkušební dráze se srazí dva kotouče.'],
+ ['cvičný puk','Na hladké ploše se srazí dva cvičné puky.'],
+ ['špalek','Na vodorovné desce se podél vodicí lišty srazí dva špalky.'],
+ ['díl','Na rovné lince do sebe narazí dva posouvané díly.'],
+ ['malý vozík','Při zkoušce zarážek se srazí dva malé vozíky.']
+];
 const speed=(x,k)=>G.sign(x)===0?'stojí':'jede '+(x<0?'doleva':'doprava')+' rychlostí '+inline(val(k,Math.abs(x)));
 const vector=(k,x)=>G.sign(x)===0?'je nulová':'má velikost '+inline(val(k,Math.abs(x)))+' a míří '+(x<0?'doleva':'doprava');
 const ask={
@@ -57,10 +79,10 @@ function question(goals,d){
  return 'Urči '+list(goals.map(k=>V[k][3]))+'.';
 }
 function motionStory(c){
- const d=c.d,subject=subjects[c.variant],has=k=>k in d,x=k=>inline(val(k,d[k]));
+ const d=c.d,[subject,intro]=motionSettings[c.variant],has=k=>k in d,x=k=>inline(val(k,d[k]));
  const mass=has('m')?' o hmotnosti '+x('m'):'';
  const time=has('dt')?' za '+x('dt'):'';
- const seen=new Set(['m']),sentences=[];
+ const seen=new Set(['m']),sentences=[intro];
  if(has('v0')&&has('v')){
   seen.add('v0');seen.add('v');
   if(has('dt'))seen.add('dt');
@@ -100,9 +122,9 @@ function motionStory(c){
 function xAbs(k,d){return inline(val(k,Math.abs(d[k])));}
 function collisionStory(c){
  const d=c.d,has=k=>k in d,x=k=>inline(val(k,d[k]));
- const subject=collisionNames[c.variant];
+ const [subject,intro]=collisionSettings[c.variant];
  const body=(i,lower=false)=>(lower?(i===1?'první':'druhý'):cap(i===1?'první':'druhý'))+' '+subject+(has('m'+i)?' o hmotnosti '+x('m'+i):'');
- const sentences=[];
+ const sentences=[intro];
  const headOn=has('v1')&&has('v2')&&d.v1>0&&d.v2<0;
  if(headOn){
   sentences.push(body(1)+' jede doprava rychlostí '+xAbs('v1',d)+'. Proti němu jede '+body(2,true)+' rychlostí '+xAbs('v2',d)+'.');

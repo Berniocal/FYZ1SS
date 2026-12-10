@@ -259,7 +259,7 @@ function sample(mode,kin,known,paths,goals,previous){
    const data={},computed=[];
    for(const g of goals){const result=calc(mode,kin,d,paths[g].steps);data[g]=result[g];computed.push(g);}
    const s=(token===previous?5:0)+(computed.reduce((v,k)=>v+(!human(data[k])?3:!close(data[k]*4,Math.round(data[k]*4))?.25:0)+(close(Math.abs(data[k]),1)?.12:0),0)/goals.length)+i/5000;
-   if(s<score){score=s;best={d,goals,data,token,variant:Math.floor(Math.random()*6)};}
+   if(s<score){score=s;best={d,goals,data,token,variant:Math.floor(Math.random()*10)};}
    if(score<.1)break;
   }catch{}
  }
