@@ -37,16 +37,10 @@ function pickGoals(known,p,random,exclude='',preferAll=false){
  return [G.pick(different.length?different:pool)];
 }
 const motionSettings=[
- ['vozík','Na rovné dráze zkoušíme školní vozík.'],
- ['model vlaku','Na rovné koleji zkoušíme model vlaku.'],
- ['robot','V tělocvičně zkoušíme po přímce pohyb malého robota.'],
- ['kluzák','Na vodorovné liště se pohybuje kluzák.'],
- ['model auta','Na rovné dráze zkoušíme model auta.'],
- ['puk','Pohyb cvičného puku sledujeme na hladké vodorovné ploše.'],
- ['plastový kotouč','Na vodorovné desce klouže plastový kotouč.'],
- ['dřevěný špalek','Po stole klouže dřevěný špalek.'],
- ['kovový díl','Na vodorovné dráze sledujeme kovový díl.'],
- ['malý vozík','V uličce skladu zkoušíme malý vozík.']
+ ['vozík','Na rovné dráze'],['model vlaku','Na rovné koleji'],['robot','Na podlaze tělocvičny'],
+ ['kluzák','Na vodorovné liště'],['model auta','Na zkušební dráze'],['puk','Na hladké ploše'],
+ ['plastový kotouč','Na vodorovné desce'],['dřevěný špalek','Na pracovním stole'],
+ ['kovový díl','Na vodorovném úseku pásu'],['malý vozík','V uličce skladu']
 ];
 const collisionSettings=[
  ['vozík','Dva školní vozíky se srazí na rovné dráze.'],
@@ -79,10 +73,10 @@ function question(goals,d){
  return 'Urči '+list(goals.map(k=>V[k][3]))+'.';
 }
 function motionStory(c){
- const d=c.d,[subject,intro]=motionSettings[c.variant],has=k=>k in d,x=k=>inline(val(k,d[k]));
+ const d=c.d,[subject,place]=motionSettings[c.variant],has=k=>k in d,x=k=>inline(val(k,d[k]));
  const mass=has('m')?' o hmotnosti '+x('m'):'';
  const time=has('dt')?' za '+x('dt'):'';
- const seen=new Set(['m']),sentences=[intro];
+ const seen=new Set(['m']),sentences=[];
  if(has('v0')&&has('v')){
   seen.add('v0');seen.add('v');
   if(has('dt'))seen.add('dt');
@@ -101,6 +95,7 @@ function motionStory(c){
   seen.add('a');sentences.push(cap(subject)+mass+(G.sign(d.a)===0?' má nulové zrychlení.':' má stálé zrychlení '+xAbs('a',d)+' '+(d.a<0?'doleva':'doprava')+'.'));
  }else if(has('m'))sentences.push(cap(subject)+' má hmotnost '+x('m')+'.');
  else sentences.push(cap(subject)+' se pohybuje po přímé dráze.');
+ sentences[0]=place+' '+sentences[0][0].toLocaleLowerCase('cs')+sentences[0].slice(1);
  const slot={
   dt:()=> 'Od začátku do konce uplyne '+x('dt')+'.',
   F:()=> 'Výsledná síla '+vector('F',d.F)+'.',
@@ -129,13 +124,13 @@ function collisionStory(c){
  if(headOn){
   sentences.push(body(1)+' jede doprava rychlostí '+xAbs('v1',d)+'. Proti němu jede '+body(2,true)+' rychlostí '+xAbs('v2',d)+'.');
  }else{
-  sentences.push('Před nárazem je první '+subject+' vlevo od druhého.');
+  sentences.push('Před nárazem je první vlevo od druhého.');
   for(const i of [1,2]){
    if(has('v'+i))sentences.push(body(i)+' '+speed(d['v'+i],'v'+i)+'.');
    else if(has('m'+i))sentences.push(cap(i===1?'první':'druhý')+' '+subject+' má hmotnost '+x('m'+i)+'.');
   }
  }
- if(mode()==='join')sentences.push(has('w')?'Tělesa se při nárazu spojí a soustava '+speed(d.w,'w')+'.':'Při nárazu se spojí.');
+ if(mode()==='join')sentences.push(has('w')?'Při nárazu se spojí a společně '+(G.sign(d.w)?'pokračují '+(d.w<0?'doleva':'doprava')+' rychlostí '+xAbs('w',d):'zůstanou stát')+'.':'Při nárazu se spojí.');
  else{
   sentences.push('Srážka je dokonale pružná.');
   if(has('u1'))sentences.push('Po srážce první '+subject+' '+speed(d.u1,'u1')+'.');
