@@ -58,7 +58,7 @@ const settings={
   ['sáňky','uježděném sněhu na rovině'],['pytel','betonu na dvoře'],
   ['sportovní žíněnka','podlaze tělocvičny'],['gumová rohož','podlaze šatny'],
   ['nářaďová skříňka','podlaze dílny'],['přepravka s lahvemi','dlažbě v chodbě'],
-  ['dřevěný špalek','pracovní desce'],['tréninkový kotouč','rovném pásu z umělé hmoty']
+  ['dřevěný špalek','pracovní desce'],['ocelový díl','plastové podložce']
  ]
 };
 function isVertical(){return tab==='tah-tlak';}
@@ -95,8 +95,9 @@ function story(c){
    parts.push(subject+mass+(d.dv>0?' zrychlí':' zpomalí')+timed+' o '+x('dv')+'.');
    timeInIntro=known('dt');
   }else{
-   const move=startZero?' se rozjíždí z klidu.':' '+verb+(known('v0')?' zpočátku rychlostí '+x('v0'):where?'':' po rovné dráze')+'.';
-   parts.push(subject+mass+move);
+   if(startZero)parts.push(subject+mass+' se rozjíždí z klidu.');
+   else if(where)parts.push(where+' '+verb+' '+name.toLocaleLowerCase('cs')+mass+(known('v0')?' rychlostí '+x('v0'):'')+'.');
+   else parts.push(subject+mass+' '+verb+(known('v0')?' rychlostí '+x('v0'):' po rovné dráze')+'.');
    if(known('v'))parts.push('Na konci má rychlost '+x('v')+'.');
    if(known('dv'))parts.push('Rychlost se nemění.');
   }
@@ -114,7 +115,7 @@ function story(c){
   if(hanging){
    parts.push(place+' visí '+subject+mass+' na svislém laně.');
    if(verticalAcc&&known('a')&&g.length===1&&g[0]==='H'&&G.sign(d.a)!==0){
-    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby bylo zrychlení '+x('a')+' směrem '+direction+'?';
+    specificQuestion='Jakou silou musí lano táhnout vzhůru, aby těleso mělo zrychlení '+x('a')+' směrem '+direction+'?';
    }else if(verticalAcc){
     parts.push(known('a')?'Zrychlení '+direction+' má velikost '+x('a')+'.':'Zrychlení míří svisle.');
    }else parts.push('Nehýbe se.');

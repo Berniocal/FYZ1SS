@@ -292,24 +292,29 @@ const scale=u=>u==='km/h'?1/3.6:u==='t'?1000:1;
 const display=(mode,v,profile,cycle)=>Object.fromEntries(Object.keys(v).map(k=>[
  k,isMotion(mode)&&k==='m'&&profile?.large?'t':isMotion(mode)&&['v','v0','dv'].includes(k)&&cycle%2===0&&sign(v[k])!==0?'km/h':V[k][2]
 ]));
-function scene(mode,profile){
+const sensibleMass={
+ hang:[[1,2,3,4,5,8,10],[2,3,4,5,6,8,10],[2,2.5,3,4,5,6,7.5],[8,10,12,15],[1.5,2,2.5,3,4,5,6],[1.5,2,2.5,3,4,5],[2,3,4,5,6,8,10],[3,4,5,6,7.5,8],[2,2.5,3,4,5,6,8],[3,4,5,6,8,10,12]],
+ load:[[2,3,4,5,6,8,10],[5,6,8,10,12,15],[2,3,4,5,6,8],[5,6,8,10,12,15],[2,3,4,5,6,8,10],[2.5,3,4,5,6,8],[3,4,5,6,8,10],[3,4,5,6,8,10,12],[2,3,4,5,6,8],[2,3,4,5,6,8,10]],
+ friction:[[5,6,8,10,12,15,20,25,30],[10,12,15,18,20,24,30],[2.5,3,4,5,6,8],[8,10,12,15,18,20,25],[4,5,6,8,10,12],[2.5,3,4,5,6,8],[6,8,10,12,15,18,20,24],[6,8,10,12,15,16,18],[2,2.5,3,4,5],[2,2.5,3,4,5,6,8,10,12]]
+};
+function scene(mode,profile,variant=0){
  if(isMotion(mode)){
   const {m,v0,v,dt}=profile??pick(motions),dv=v-v0,a=dv/dt;
   return {m,v0,v,dt,dv,a,R:m*a,s:(v0+v)*dt/2};
  }
  if(mode.startsWith('hang')||mode.startsWith('load')){
-  const m=pick([.5,.75,.8,1.2,1.5,2,2.5,3,4,5,6,7.5,8,10,12,15]),W=10*m;
+  const m=pick(sensibleMass[mode.startsWith('hang')?'hang':'load'][variant]),W=10*m;
   if(mode==='hangRest')return {m,W,H:W};
   if(mode==='loadRest')return {m,W,N:W};
   const a=pick([-4,-3,-2,-1,-.5,.5,1,1.5,2,2.5,3,4]),R=m*a;
   return {m,W,a,R,...(mode==='hangMove'?{H:W+R}:{N:W+R})};
  }
- const m=pick([2,2.5,3,4,5,6,8,10,12,15,16,18,20,24,25,30]),N=10*m;
+ const m=pick(sensibleMass.friction[variant]),N=10*m;
  if(mode==='grip'){
-  const f0=pick([.2,.25,.3,.35,.4,.45,.5,.55,.6,.65]);
+  const f0=pick(variant===2?[.1,.15,.2,.25]:[.2,.25,.3,.35,.4,.45,.5,.55,.6,.65]);
   return {m,N,f0,T0:N*f0};
  }
- const f=pick([.1,.15,.2,.25,.3,.35,.4,.45]),T=f*N;
+ const f=pick(variant===2?[.05,.08,.1,.15,.2]:[.1,.15,.2,.25,.3,.35,.4,.45]),T=f*N;
  const a=pick([-.75,-.5,0,.5,1,1.5,2,2.5,3,4].filter(x=>T+m*x>0)),R=m*a;
  return {m,N,f,T,P:R+T,R,a};
 }
@@ -318,7 +323,7 @@ function sample(mode,known,paths,goals,previous,cycle=0,held={}){
  let best,score=Infinity;
  for(let i=0;i<140;i++){
   const profile=isMotion(mode)?(i<8?motions[cycle%motions.length]:pick(motions)):null;
-  const ref=scene(mode,profile),units=display(mode,ref,profile,cycle);
+  const ref=scene(mode,profile,cycle%10),units=display(mode,ref,profile,cycle);
   const d=Object.fromEntries(known.map(k=>[k,k in held?held[k]:tidy(ref[k]/scale(units[k]))*scale(units[k])]));
   if(known.some(k=>!(k in held)&&!human(d[k]/scale(units[k]))))continue;
   const token=JSON.stringify(d),data={};
